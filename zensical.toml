@@ -344,10 +344,10 @@ combine_header_slug = true
 custom_checkbox = true
 
 # ----------------------------------------------------------------------------
-# Versioning via `mike` (Zensical's fork). The version selector tracks the
-# umbrella `viscy` release line: `main` deploys `dev`, a `vX.Y.Z` tag deploys
-# that version and moves the `stable` alias. Per-package versions are surfaced
-# separately in docs/packages/index.md.
+# Versioning via `mike` (Zensical's fork). `main` deploys `dev`. Any release tag
+# (umbrella `vX.Y.Z` or `viscy-<name>-vX.Y.Z`) rebuilds `stable` with every
+# package at its latest release (`docs/_gen_versions.py --released`); an umbrella
+# tag also keeps a frozen `X.Y.Z` entry.
 #
 # Read more: https://zensical.org/docs/setup/versioning/
 # ----------------------------------------------------------------------------

@@ -189,7 +189,9 @@ Authoring notes:
 - `docs/_gen_versions.py` rewrites the version table in `docs/packages/index.md`.
 
 CI (`.github/workflows/docs.yml`) deploys via [`mike`](https://github.com/squidfunk/mike):
-`main` updates `dev`, a `vX.Y.Z` tag publishes that version and moves `stable`.
+`main` updates `dev`. Any release tag, umbrella `vX.Y.Z` or `viscy-<name>-vX.Y.Z`,
+rebuilds `stable` with each package's sources and page taken from its latest release
+tag. An umbrella tag also publishes a frozen `X.Y.Z` entry.
 
 ### Releasing packages
 
