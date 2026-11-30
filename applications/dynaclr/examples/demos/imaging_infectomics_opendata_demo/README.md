@@ -16,10 +16,13 @@ no store in full, needs no AWS credentials, and runs in about two minutes. It ha
 2. The single-cell atlas: the DynaCLR embedding behind the interactive explorer.
 3. What the images look like: organelles across infections, and one infection in time.
 
-## Requirements
+## Run the notebook
+
+Run this command from the VisCy repository root.
 
 ```bash
-pip install "boto3>=1.34" "fsspec[http]>=2024" "zarr>=3" "pyarrow>=14" "numpy>=1.26" "matplotlib>=3.8"
+uv run --isolated --locked --package dynaclr --only-group infectomics-demo jupyter lab \
+  applications/dynaclr/examples/demos/imaging_infectomics_opendata_demo/get-to-know-infectomics-imaging.ipynb
 ```
 
-The outputs are committed as executed.
+The notebook includes the outputs from a previous run.
