@@ -65,8 +65,8 @@ phase_channel_name = "Phase3D"
 """
 For this example we will use the following parameters:
 For more information on the VSCyto2D model,
-see ``viscy.unet.networks.fcmae``
-([source code](https://github.com/Biohub/VisCy/blob/main/viscy/unet/networks/fcmae.py))
+see ``viscy_models.unet.fcmae``
+([source code](https://github.com/Biohub/VisCy/blob/main/packages/viscy-models/src/viscy_models/unet/fcmae.py))
 for configuration details.
 """
 # %%

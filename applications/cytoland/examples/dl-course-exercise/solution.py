@@ -18,7 +18,7 @@
 # - Visualize the image transform learned by the model
 # - Understand the failure modes of the trained model
 #
-# [![HEK293T](https://raw.githubusercontent.com/Biohub/VisCy/main/docs/figures/svideo_1.png)](https://github.com/Biohub/VisCy/assets/67518483/d53a81eb-eb37-44f3-b522-8bd7bddc7755)
+# [![HEK293T](https://raw.githubusercontent.com/Biohub/VisCy/main/applications/cytoland/docs/asset/svideo_1.png)](https://github.com/Biohub/VisCy/assets/67518483/d53a81eb-eb37-44f3-b522-8bd7bddc7755)
 # (Click on image to play video)
 #
 # %% [markdown] tags=[]
@@ -751,7 +751,7 @@ log_batch_jupyter(augmented_batch)
 # - Start the training <br>
 #
 # <b> Note </b> <br>
-# See ``viscy.translation.engine.VSUNet`` ([source code](https://github.com/Biohub/VisCy/blob/main/viscy/translation/engine.py)) and ``viscy.unet.networks.fcmae`` ([source code](https://github.com/Biohub/VisCy/blob/main/viscy/unet/networks/fcmae.py)) to learn more about the configuration parameters and FCMAE architecture.
+# See ``cytoland.engine.VSUNet`` ([source code](https://github.com/Biohub/VisCy/blob/main/applications/cytoland/src/cytoland/engine.py)) and ``viscy_models.unet.fcmae`` ([source code](https://github.com/Biohub/VisCy/blob/main/packages/viscy-models/src/viscy_models/unet/fcmae.py)) to learn more about the configuration parameters and FCMAE architecture.
 # </div>
 
 # %% tags=["task"]
