@@ -7,14 +7,15 @@ tags:
   - microscopy
   - virtual-staining
   - fluorescence
-  - phase-contrast
+  - quantitative-phase-imaging
   - ome-zarr
   - cell-biology
 ---
 
 # DynaCell Virtual Staining Demo Data
 
-Paired phase-contrast + fluorescence OME-Zarr datasets used by the
+Paired label-free quantitative phase (reconstructed from brightfield) +
+fluorescence OME-Zarr datasets used by the
 [`biohub/dynacell`](https://huggingface.co/spaces/biohub/dynacell) virtual-staining
 demo. Each file is one held-out live-cell **A549** field of view with a different
 fluorescent organelle marker, zipped as a single OME-Zarr HCS store.

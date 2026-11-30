@@ -7,15 +7,15 @@ tags:
   - microscopy
   - fluorescence-prediction
   - cell-biology
-  - phase-contrast
+  - quantitative-phase-imaging
   - ome-zarr
 ---
 
 # DynaCell Virtual Staining Checkpoints
 
 Model checkpoints for the **DynaCell** virtual-staining demo: predict fluorescence
-channels (membrane, nuclei, ER, mitochondria) from label-free **phase-contrast**
-3-D microscopy of live A549 cells. Trained and run with
+channels (membrane, nuclei, ER, mitochondria) from label-free **quantitative phase**
+(reconstructed from brightfield) 3-D microscopy of live A549 cells. Trained and run with
 [VisCy](https://github.com/Biohub/VisCy/tree/main/applications/dynacell).
 
 Live demo: [`biohub/dynacell`](https://huggingface.co/spaces/biohub/dynacell)
@@ -70,8 +70,8 @@ See the [demo Space](https://huggingface.co/spaces/biohub/dynacell) and
 
 ## Training data
 
-Live A549 cells imaged on the mantis microscope (phase contrast + paired
-fluorescence ground truth), training split of the DynaCell release
+Live A549 cells imaged on the mantis microscope (brightfield, reconstructed to
+quantitative phase, + paired fluorescence ground truth), training split of the DynaCell release
 (`s3://dynacell/v1/data/biohub-a549/train/`). ER and mitochondria targets are raw
 (not deconvolved) fluorescence.
 
