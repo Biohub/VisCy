@@ -93,3 +93,15 @@ MMD uses PCA features, not UMAP coordinates.
 
 The [verification report](verification/README.md) describes component tests, not complete Figure 6 reproduction.
 Witness scoring and temporal alignment remain outside these skills.
+
+## Biohub MCP contribution
+
+The `embed` and `phenotype` folders contain their own references, license notices and eval cases.
+YAML examples live inside Markdown for MCP text delivery.
+The MCP server serves instructions; commands run in the user's execution environment.
+Both skills call no Biohub tools and require a maintainer-approved skill-only tag before MCP registration.
+Follow Omar's [contribution guide](https://github.com/evolutionaryscale/evolutionaryscale/blob/main/projects/biohub-platform/biohub-mcp/docs/contributing-skills.md).
+Copy each folder byte for byte from one reviewed VisCy commit.
+Record its full commit, folder path and BSD-3-Clause license in the MCP pull request.
+Agent evals, MCP checks and person-run rdev verification remain required before hosting.
+Public promotion requires a separate pull request after internal verification.

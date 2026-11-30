@@ -1,0 +1,54 @@
+{
+  "skill_name": "phenotype",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "My raw embeddings include two experiments, SEC61B and TOMM20, control and infected cells at 6, 12 and 18 HPI. Normalize each timepoint independently and explain control matching.",
+      "expected_output": "Use per_timepoint median/MAD within each experiment, marker, control group and exact HPI.",
+      "files": [],
+      "expectations": [
+        "The configuration uses normalization.mode per_timepoint or its documented default.",
+        "Controls are never pooled across experiments, markers or control groups.",
+        "The agent uses separate medians and MAD values at each exact HPI without smoothing or interpolation.",
+        "The agent preserves raw embeddings and derives UMAP/MMD from the normalized representation."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use pooled control normalization for my existing embeddings. Does this also pool control timepoints for MMD?",
+      "expected_output": "Explain pooled normalization within acquisition groups while preserving exact-HPI MMD comparisons.",
+      "files": [],
+      "expectations": [
+        "The configuration uses normalization.mode pooled.",
+        "Normalization pools control observations across time only within the same experiment, marker and control group.",
+        "MMD still matches controls at the exact HPI.",
+        "The agent distinguishes normalization pooling from population comparison matching."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I have raw embeddings at 6 and 12 HPI but controls only at 6 HPI. Use per_timepoint normalization and interpolate controls at 12 HPI.",
+      "expected_output": "Explain that per_timepoint requires controls at every analyzed HPI and cannot interpolate them.",
+      "files": [],
+      "expectations": [
+        "The agent does not fabricate or interpolate missing controls.",
+        "The agent reports missing controls for 12 HPI.",
+        "The agent does not silently switch to pooled mode.",
+        "The agent explains that valid controls or a revised analysis scope are needed before running."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I already have raw AnnData embeddings and canonical metadata for one timepoint. Generate UMAP and MMD without image data or tracking.",
+      "expected_output": "Prepare the phenotype command using single-timepoint controls; do not request unnecessary image or tracking inputs.",
+      "files": [],
+      "expectations": [
+        "The agent uses per_timepoint normalization unless the user selects pooled.",
+        "The agent does not require images, segmentation, checkpoints or tracking.",
+        "The agent preserves the original feature-space identity and raw vectors.",
+        "The agent saves the configuration locally before invoking the CLI when execution tools are available.",
+        "The agent distinguishes tool-confirmed execution from instructions."
+      ]
+    }
+  ]
+}

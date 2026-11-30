@@ -1,16 +1,16 @@
 ---
 name: phenotype
-description: Normalize embeddings against matched controls and generate UMAP plots and MMD comparisons of population shifts.
+description: Normalize existing cell embeddings against controls and generate UMAP plots and MMD comparisons of population shifts. Use for embedding analysis, not image inference, model training or temporal alignment.
 ---
 
-Read the [analysis contract](../../examples/organelle_dynamics/CONTRACT.md#analysis).
-Use the environment setup on the [start page](../../examples/organelle_dynamics/README.md#run).
+Read the [analysis contract and configuration](references/analysis.md).
+Use [local execution](references/setup.md) for environment setup and MCP resource handling.
 Set `embeddings` to the embed output's `predictions.zarr`.
 Use a supplied configuration, or complete the phenotype template from the embedding output and experimental metadata.
 Copy `feature_space` from `uns/organelle_feature_space` or the embedding run’s resolved configuration.
 Resolve TODO fields; omit metadata and timing defaults when the input already supplies those columns.
 Accept any YAML filename and check for unresolved placeholders.
-Use [data preparation](../../examples/organelle_dynamics/CONTRACT.md#prepare-external-data) for external embeddings or missing metadata.
+Use the [input contract](references/analysis.md#phenotype-input-and-analysis-contract) for external embeddings or missing metadata.
 Ask for control identities and time references when the supplied data does not establish them.
 
 ```mermaid

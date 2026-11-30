@@ -1,19 +1,23 @@
 ---
 name: embed
-description: Extract raw cell embeddings with CELL-DINO or compatible DynaCell/DynaCLR checkpoints, including checkpoint-specific image preprocessing.
+description: Extract raw cell embeddings from microscopy images with user-provided CELL-DINO or compatible DynaCell/DynaCLR checkpoints. Use for image inference, not analysis of existing embeddings or model training.
 ---
 
-Read the [input contract](../../examples/organelle_dynamics/CONTRACT.md#inputs).
-Choose a checkpoint through the [start page](../../examples/organelle_dynamics/README.md).
+Read [local execution](references/setup.md) and the [input contract](references/inputs.md).
+Use the [configuration examples](references/configuration.md) for the selected checkpoint family.
 Use a supplied configuration, or complete the matching template from available files and user-provided facts.
 Resolve TODO fields before execution; ask only for missing paths, model choices or experimental facts.
+For CELL-DINO, require a user-provided local weights path.
+If absent, ask the user to complete [FAIR's download process](https://ai.meta.com/resources/models-and-libraries/cell-dino-downloads/) and provide that path.
+Do not download, distribute, or substitute CELL-DINO weights or accept terms for the user.
+If the user already supplied the path and completed that process, continue without requesting approval again.
 Calculate checkpoint SHA-256 from the selected file.
 Record checkpoint, preprocessing and representation identity in `feature_space`.
 Accept any YAML filename; copying the template is optional.
 Inspect its contents for unresolved placeholders and missing inputs before execution.
-For incompatible inputs, follow [data preparation](../../examples/organelle_dynamics/CONTRACT.md#prepare-external-data) and prepare the missing artifacts.
+For incompatible inputs, follow [data preparation](references/inputs.md#prepare-external-data) and prepare the missing artifacts.
 Ask only for facts that cannot be recovered from the supplied data.
-For data without tracking, follow the [independent-instance table contract](../../examples/organelle_dynamics/CONTRACT.md#data-without-tracking).
+For data without tracking, follow the [independent-instance table contract](references/inputs.md#data-without-tracking).
 For supported nuclear labels, replace `cell_index` with `labels` in the configuration.
 The same `embed` command prepares independent cell/frame instances before inference.
 Supply the actual starting experimental time; multiple frames also require their interval.
