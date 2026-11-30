@@ -220,7 +220,7 @@ a bare invocation writes **and** submits.
 - **Data** — OME-Zarr stores hosted on AWS Open Data. The DynaCell A549 dataset
   is released under CC-BY-4.0; the reprocessed iPSC subset under the Allen
   Institute Terms of Use.
-- **Demo** — a small reviewer sample is at
+- **Demo** — a small demo subsample is at
   [dynacell_a549_demo.zip](https://dynacell.s3.us-west-2.amazonaws.com/v1/demo/dynacell_a549_demo.zip).
 - **Trained checkpoints** — one per (training set, organelle, model) for all six
   baselines, at `s3://dynacell/v1/models/`. The

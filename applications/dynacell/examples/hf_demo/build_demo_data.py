@@ -1,7 +1,7 @@
 """Build the demo-data zips for biohub/dynacell-demo-data from the public release.
 
-One held-out A549 test FOV per marker (``fov0006``, the FOV of the release reviewer
-demo), mock condition, read from the release's ``data/biohub-a549/test/{MARKER}_mock.ozx``:
+One held-out A549 test FOV per marker (``fov0006``, the FOV of the release demo
+subsample), mock condition, read from the release's ``data/biohub-a549/test/{MARKER}_mock.ozx``:
 
 - T: 5 of the 10 timepoints (every other one, 5-21 hpi)
 - C: Phase3D, Brightfield, target fluorescence (index 2, as the Space expects)
