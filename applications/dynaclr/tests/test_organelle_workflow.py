@@ -366,7 +366,8 @@ def test_embed_rejects_classifiers_before_inference(tmp_path):
     assert not (tmp_path / "output").exists()
 
 
-def test_embed_exports_only_raw_vectors(normalization_data, tmp_path, monkeypatch):
+@pytest.mark.parametrize("family", ["dynaclr", "cell_dino"])
+def test_embed_exports_only_raw_vectors(normalization_data, tmp_path, monkeypatch, family):
     import json
 
     import anndata as ad
@@ -384,8 +385,18 @@ def test_embed_exports_only_raw_vectors(normalization_data, tmp_path, monkeypatc
     monkeypatch.setattr(workflow, "infer", infer)
     monkeypatch.setattr(workflow, "classify", lambda *args: pytest.fail("embed must not invoke classification"))
     path = tmp_path / "manifest.yaml"
+    checkpoint = tmp_path / "user-selected.pth"
+    checkpoint.write_bytes(b"local weights fixture")
     path.write_text(
-        yaml.safe_dump({"schema_version": 1, "feature_space": "test-encoder", "cell_index": "test-cells.parquet"})
+        yaml.safe_dump(
+            dict(
+                schema_version=1,
+                model_family=family,
+                checkpoint=str(checkpoint),
+                feature_space="test-encoder",
+                cell_index="test-cells.parquet",
+            )
+        )
     )
     output = tmp_path / "output"
     workflow.run(path, output, "embed")
@@ -493,3 +504,27 @@ def test_default_normalization_is_per_timepoint(changing_controls):
     actual = control_normalize(x, obs, "mock")
     expected = np.array([-1, 0, 1, 3, -1, 0, 1, 3])[:, None] / 1.4826
     np.testing.assert_allclose(actual, expected, rtol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "checkpoint", [None, "missing.pth", ".", "https://example.com/weights.pth", "s3://weights/model.pth"]
+)
+def test_cell_dino_requires_user_local_weights_before_output(tmp_path, monkeypatch, checkpoint):
+    import yaml
+
+    from dynaclr.evaluation.organelle_workflow import run
+
+    config = dict(schema_version=1, model_family="cell_dino", cell_index="cells.parquet")
+    if checkpoint is not None:
+        config["checkpoint"] = checkpoint
+    path = tmp_path / "embed.yml"
+    path.write_text(yaml.safe_dump(config))
+    output = tmp_path / "output"
+
+    def unexpected_inference(*args, **kwargs):
+        pytest.fail("Missing local weights must stop before inference or any download")
+
+    monkeypatch.setattr("dynaclr.evaluation.organelle_workflow.infer", unexpected_inference)
+    with pytest.raises(ValueError, match="CELL-DINO requires a local weights file downloaded by the user"):
+        run(path, output, "embed")
+    assert not output.exists()

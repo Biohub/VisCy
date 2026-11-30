@@ -423,6 +423,13 @@ def _run(manifest, output, stage):
         raise ValueError("embed performs inference only; put classifiers in the phenotype manifest")
     if stage == "infer" and bool(m.get("cell_index")) == bool(m.get("labels")):
         raise ValueError("Supply exactly one of cell_index or labels for embedding inference")
+    if stage == "infer" and m.get("model_family") == "cell_dino":
+        checkpoint = m.get("checkpoint")
+        if not checkpoint or not Path(checkpoint).is_file():
+            raise ValueError(
+                "CELL-DINO requires a local weights file downloaded by the user after completing FAIR's access "
+                "and terms process. Set checkpoint to that file; VisCy does not provide or download these weights."
+            )
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
     (output / "resolved_manifest.yaml").write_text(yaml.safe_dump(m))

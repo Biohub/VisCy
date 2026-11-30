@@ -4,8 +4,10 @@ schema_version: 1
 root: .  # TODO: Set the base directory for relative input paths.
 model_family: cell_dino
 inference_recipe: training
-# TODO: Select the checkpoint for the requested marker and representation.
-checkpoint: models/cell_dino.pth
+# TODO (user): Complete FAIR access and terms, then download compatible CELL-DINO weights yourself.
+# We support local weights but do not provide, download, or redistribute them.
+# TODO (agent): Ask for the downloaded weights path; do not substitute a shared checkpoint.
+checkpoint: replace-with-user-downloaded-cell-dino-weights-path
 # TODO (agent): Calculate SHA-256 from the checkpoint file.
 checkpoint_sha256: replace-with-checkpoint-sha256
 # TODO: Supply the matching model and image preprocessing recipe.

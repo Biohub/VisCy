@@ -214,6 +214,13 @@ The runner rounds coordinates to native pixels and rejects excluded observations
 
 Training configurations must expose the VisCy embedding prediction interface.
 CELL-DINO loads the verified checkpoint through `weights_path`.
+The user must complete FAIR's access and terms process and download the weights themselves.
+Use the [official CELL-DINO download page](https://ai.meta.com/resources/models-and-libraries/cell-dino-downloads/).
+Ask for the local downloaded weights path when it is absent.
+Set `checkpoint` to that path and calculate its SHA-256 locally.
+VisCy supports these weights but does not provide, download or redistribute them.
+Do not substitute shared weights or accept terms on the user's behalf.
+The supported frozen encoder is the channel-adaptive ViT-L/16 variant; other CELL-DINO variants require a compatible loader.
 Its wrapper resizes images and applies per-image, per-channel spatial z-score normalization.
 Set `predict.embedding_key: projections` only for a trained projection-head representation through the training recipe.
 Record checkpoint, preprocessing and representation selection in `feature_space`.

@@ -25,6 +25,9 @@ Otherwise, the agent completes the appropriate template from your files and expe
 - [DynaCell/DynaCLR](embed_dynacell.yaml) or [CELL-DINO](embed_cell_dino.yaml) for embedding.
 - [Phenotype](phenotype.yaml) for population analysis.
 
+CELL-DINO users must obtain weights through [FAIR's download process](https://ai.meta.com/resources/models-and-libraries/cell-dino-downloads/) and provide their local path.
+The agent requests that path; VisCy does not provide or download CELL-DINO weights.
+
 TODO comments mark fields that need supplied values or checks.
 Optional comments identify settings with usable defaults.
 Any YAML filename works; copying or renaming it is optional.
