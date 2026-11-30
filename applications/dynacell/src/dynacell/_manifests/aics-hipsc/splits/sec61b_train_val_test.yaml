@@ -4,7 +4,7 @@ selection_criteria:
   organelle: SEC61B
   min_depth: 44
 train:
-  count: 500
+  count: 423
   fovs: []
 test:
   count: 100
