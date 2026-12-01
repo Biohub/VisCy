@@ -25,4 +25,4 @@ uv run --isolated --locked --package dynaclr --only-group infectomics-demo jupyt
   applications/dynaclr/examples/demos/imaging_infectomics_opendata_demo/get-to-know-infectomics-imaging.ipynb
 ```
 
-The notebook includes the outputs from a previous run.
+The outputs are committed as executed.
