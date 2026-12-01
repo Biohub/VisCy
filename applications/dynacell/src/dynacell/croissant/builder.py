@@ -244,7 +244,7 @@ def build_croissant_from_release(
         {
             "@type": "cr:FileObject",
             "@id": "dynacell-code-repo",
-            "name": "VisCy — DynaCell application code",
+            "name": "VisCy — DynaCell evaluation suite code",
             "description": ("Training, prediction, evaluation, and reporting pipelines. BSD-3-Clause license."),
             "contentUrl": "https://github.com/Biohub/VisCy/tree/main/applications/dynacell",
             "encodingFormat": "application/x-git",

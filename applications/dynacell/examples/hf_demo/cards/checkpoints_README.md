@@ -96,7 +96,7 @@ Each checkpoint predicts one fluorescence target.
 
 ## Virtual-staining files
 
-These checkpoints contain the A549-trained models from the DynaCell v1 virtual-staining release.
+These checkpoints are the A549-trained baselines of the DynaCell evaluation suite, from its v1 release.
 They match the checkpoint bytes under `s3://dynacell/v1/models/a549/{organelle}/{model}/`.
 That release includes `README.md` and `checkpoints.csv` provenance files.
 The S3 organelle names are `membrane`, `nucleus`, `er`, and `mito`.

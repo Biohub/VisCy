@@ -18,7 +18,7 @@ datasets:
 # DynaCell Virtual Staining Demo
 
 Predict fluorescence (membrane, nuclei, ER, mitochondria) from label-free phase 3-D
-microscopy of live A549 cells with three DynaCell baselines:
+microscopy of live A549 cells with three baselines from the DynaCell evaluation suite:
 
 - **FNet3D**: 3-D U-Net (deterministic regression)
 - **VSCyto3D**: FCMAE-pretrained UNeXt2 (deterministic regression)

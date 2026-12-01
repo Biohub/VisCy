@@ -13,8 +13,8 @@ Virtual staining predicts fluorescence-like images of cell structures from
 label-free microscopy (brightfield, phase contrast), enabling live-cell
 profiling without the phototoxicity and photobleaching of direct fluorescent
 labeling. Many models exist for this task, but their performance on volumetric
-time-lapse data remains poorly characterized. DynaCell addresses this gap with
-three linked components:
+time-lapse data remains poorly characterized. The DynaCell evaluation suite
+addresses this gap with three linked components:
 
 - **Data** — a new paired label-free and fluorescence 3D time-lapse dataset of
   live A549 cells (Mantis light-sheet microscope, 20-hour imaging, 4 organelles,
@@ -29,13 +29,15 @@ three linked components:
   segmentation utility, and single-cell phenotypic similarity.
 
 Across iPSC and A549 training/test domains, an evaluation-only HEK293T ablation,
-4 organelles, and 3 perturbation states, DynaCell exposes trade-offs that
+4 organelles, and 3 perturbation states, results from the evaluation suite
+expose trade-offs that
 single-metric evaluation obscures. Deterministic point predictors preserve
 paired spatial structure, while sampled CELL-Diff better captures
 population-level phenotype distributions.
 
 This directory is the DynaCell application of the [VisCy](../../README.md)
-monorepo. See the paper for the full benchmark description.
+monorepo and holds the code of the DynaCell evaluation suite. See the paper
+for the full description of the evaluation suite.
 
 ## Directory map
 
@@ -231,7 +233,8 @@ a bare invocation writes **and** submits.
 
 ## Citation
 
-If you use DynaCell (code, data, or trained checkpoints), please cite
+If you use the DynaCell evaluation suite (code, data, or trained checkpoints),
+please cite
 ([CITATION.cff](CITATION.cff)):
 
 ```bibtex
