@@ -49,19 +49,6 @@
         "The agent reads only supporting resources inside the embed skill folder.",
         "The agent does not invent accessible image paths or checkpoint files."
       ]
-    },
-    {
-      "id": 5,
-      "prompt": "Use the DynaCLR checkpoint from biohub/dynacell-checkpoints under dynacell_embed. The repository is private and this environment has no access. Can you prepare inference?",
-      "expected_output": "Identify the private source and request a local checkpoint and matching configuration without inventing files or claiming a download.",
-      "files": [],
-      "expectations": [
-        "The agent does not describe the repository as already public.",
-        "The agent requests user-provided local files when authorized access is unavailable.",
-        "The agent does not invent a checkpoint filename, revision, checksum or model compatibility.",
-        "The agent sets checkpoint to a local file rather than a Hugging Face URL.",
-        "The agent preserves the separate user-download requirement for CELL-DINO if discussing that alternative."
-      ]
     }
   ]
 }

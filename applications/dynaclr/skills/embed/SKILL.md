@@ -7,8 +7,6 @@ Read [local execution](references/setup.md) and the [input contract](references/
 Use the [configuration examples](references/configuration.md) for the selected checkpoint family.
 Use a supplied configuration, or complete the matching template from available files and user-provided facts.
 Resolve TODO fields before execution; ask only for missing paths, model choices or experimental facts.
-For DynaCell/DynaCLR, use the [checkpoint source](references/inputs.md#dynacelldynaclr-checkpoint-source) when authorized access is available.
-Otherwise, request a local checkpoint and matching recipe.
 For CELL-DINO, require a user-provided local weights path.
 If absent, ask the user to complete [FAIR's download process](https://ai.meta.com/resources/models-and-libraries/cell-dino-downloads/) and provide that path.
 Do not download, distribute, or substitute CELL-DINO weights or accept terms for the user.
