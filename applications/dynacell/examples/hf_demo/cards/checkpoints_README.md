@@ -132,7 +132,7 @@ ER and mitochondrial targets use raw fluorescence without deconvolution.
 - [Infectomics imaging](https://biohub.ai/infectomics/imaging)
 - [OrganelleBox](https://biohub.ai/infectomics/organellebox)
 - [*Robust virtual staining of landmark organelles with Cytoland*](https://www.nature.com/articles/s42256-025-01046-2) (Nature Machine Intelligence, 2025).
-- *Embedding cell state dynamics via contrastive learning of representations of 3D dynamic imaging datasets* (ImageOmics workshop, NeurIPS 2025).
+- [*Embedding cell state dynamics via contrastive learning of representations of 3D dynamic imaging datasets*](https://neurips.cc/virtual/2025/128780) (ImageOmics workshop, NeurIPS 2025).
 - [*The DynaCell Evaluation Suite for Dynamic 3D Virtual Staining of Live Cells*](https://arxiv.org/abs/2611.02324) (NeurIPS 2026, Evaluations and Datasets Track; [project page](https://biohub.github.io/dynacell/)).
 - *Mapping Organelle Remodeling Dynamics during Viral Infections* (forthcoming preprint).
 
