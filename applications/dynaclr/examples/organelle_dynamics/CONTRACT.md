@@ -207,6 +207,21 @@ Single-timepoint data supports `per_timepoint` and `pooled` normalization.
 | Other DynaCell/DynaCLR representation checkpoint | `model_family: dynacell`, `inference_recipe: training`, matching `training_config`. |
 | Frozen CELL-DINO | `model_family: cell_dino`, [cell_dino_recipe.yaml](cell_dino_recipe.yaml), local `.pth` checkpoint. |
 
+### DynaCell/DynaCLR checkpoint source
+
+The planned distribution location is [biohub/dynacell-checkpoints, dynacell_embed](https://huggingface.co/biohub/dynacell-checkpoints/tree/main/dynacell_embed).
+The project owner reports this repository is private, with a public release planned.
+Do not describe the weights as publicly available until access is verified.
+
+When the user requests a checkpoint from this source, inspect its available files using authorized access.
+Select the checkpoint and matching model/preprocessing configuration for the requested representation.
+Record the repository revision and selected file path alongside the local checkpoint SHA-256.
+Set `checkpoint` to the downloaded local file; the inference CLI does not resolve Hugging Face URLs.
+If access is unavailable, request a user-provided local checkpoint and its matching configuration.
+Do not invent checkpoint filenames, model compatibility, revision identifiers or release dates.
+Public release changes download access; it does not remove checkpoint and preprocessing verification.
+This distribution plan applies to DynaCell/DynaCLR; CELL-DINO still requires the user's FAIR download process.
+
 The paper recipe uses FOV mean/std normalization and 160-pixel crops.
 It uses Phase3D focus, a 16-slice reference window, offset 0.3 and fluorescence maximum-intensity projection.
 Reference sampling is 0.1494 µm in XY and 0.174 µm in Z.

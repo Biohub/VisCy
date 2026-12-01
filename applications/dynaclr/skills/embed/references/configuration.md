@@ -15,7 +15,9 @@ schema_version: 1
 root: .  # TODO: Set the base directory for relative input paths.
 model_family: dynacell
 inference_recipe: training
-# TODO: Select the checkpoint for the requested marker and representation.
+# Planned source: biohub/dynacell-checkpoints on Hugging Face, under dynacell_embed (currently private).
+# TODO: Select a compatible checkpoint and recipe using authorized access, or use user-provided local files.
+# Record the Hugging Face revision and filename when downloading; checkpoint below must be a local path.
 checkpoint: models/selected_representation.ckpt
 # TODO (agent): Calculate SHA-256 from the checkpoint file.
 checkpoint_sha256: replace-with-checkpoint-sha256

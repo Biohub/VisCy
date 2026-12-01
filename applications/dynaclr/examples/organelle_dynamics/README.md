@@ -25,6 +25,9 @@ Otherwise, the agent completes the appropriate template from your files and expe
 - [DynaCell/DynaCLR](embed_dynacell.yaml) or [CELL-DINO](embed_cell_dino.yaml) for embedding.
 - [Phenotype](phenotype.yaml) for population analysis.
 
+DynaCell/DynaCLR checkpoint distribution is planned through [Hugging Face](https://huggingface.co/biohub/dynacell-checkpoints/tree/main/dynacell_embed).
+The repository is currently private; authorized access or a user-provided local checkpoint is required.
+
 CELL-DINO users must obtain weights through [FAIR's download process](https://ai.meta.com/resources/models-and-libraries/cell-dino-downloads/) and provide their local path.
 The agent requests that path; VisCy does not provide or download CELL-DINO weights.
 
