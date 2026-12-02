@@ -7,6 +7,11 @@ internal evaluation of the same checkpoints on all 120 FOV x timepoint
 volumes (mean PCC difference below 1e-5). CELL-Diff matched on the mean (0.705
 vs 0.707 on 10 volumes); single volumes vary because the model samples noise.
 
+Every released `fnet3d`, `vscyto3d`, `unext2` and `celldiff` checkpoint (48,
+all train sets and organelles) loads into the matching block below with strict
+key matching. Only the A549 ER and membrane predictions were compared with the
+internal evaluation.
+
 Save the block as `predict.yml` in the user's working directory and fill every
 `TODO`. Run it with:
 
@@ -88,10 +93,7 @@ x 960 voxels. Z must be at least 32.
 ## VSCyto3D and UNeXt2
 
 The released `vscyto3d` and `unext2` checkpoints share this block
-(`architecture: fcmae`); only `ckpt_path` differs. The `unext2` checkpoints
-were not run with it, but their released `config.yaml` uses the same
-architecture keys; check that the checkpoint loads without missing or
-unexpected keys on the smoke test.
+(`architecture: fcmae`); only `ckpt_path` differs.
 
 ```yaml
 seed_everything: 42
