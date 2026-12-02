@@ -369,6 +369,31 @@ return_predictions: false
 `z_window_size` is the whole Z stack the sampler tiles over in windows of 8
 slices; set it to the input's Z depth (48 for A549, 40 or 44 for hiPSC).
 
+## Smoke test
+
+Set `include_fov_names` to one position. One position holds every timepoint
+(10 for the public A549 archives). For the slow families, also predict only
+the first timepoint by adding, under `trainer:`,
+
+```yaml
+  limit_predict_batches: 41  # Z - z_window_size + 1
+```
+
+one batch per Z window of the first volume: 41 for a 48-plane volume with
+UNetViT3D or Pix2Pix3D, 34 with VSCyto3D or UNeXt2, 17 with FNet3D. The later
+timepoints of that position stay empty in the output store. Expected smoke
+time on an A40:
+
+| Family | Smoke scope | Time |
+| --- | --- | --- |
+| FNet3D, VSCyto3D, UNeXt2 | one position | under 3 min |
+| UNetViT3D | first volume | ~3-4.5 min |
+| Pix2Pix3D | first volume | 13-26 min (shared GPU) |
+| CELL-Diff | one position | ~50 min |
+
+`limit_predict_batches` does not limit CELL-Diff's output, so keep CELL-Diff
+to one position.
+
 ## Checking the output
 
 On the smoke test, open the store with iohub and confirm the channel name,

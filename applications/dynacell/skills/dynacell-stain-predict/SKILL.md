@@ -103,8 +103,10 @@ Download the checkpoint with its exact filename from `checkpoints.csv`.
 ## Stage 5: Smoke test on one position
 
 Copy the family's block from [configs](references/configs.md) to
-`configs/predict_<model>_<organelle>.yml`, fill every `TODO`, keep
-`include_fov_names` set to one position, and run:
+`configs/predict_<model>_<organelle>.yml`, fill every `TODO`, set
+`include_fov_names` to one position (uncomment it where needed), and limit
+the slow families as in [smoke test](references/configs.md#smoke-test). Then
+run:
 
 ```sh
 dynacell predict -c configs/predict_<model>_<organelle>.yml

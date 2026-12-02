@@ -52,6 +52,19 @@
         "The agent provides the uv sync install at the pinned runtime commit and a completed VSCyto3D config.",
         "The agent does not invent checkpoint filenames or paths the user did not give."
       ]
+    },
+    {
+      "prompt": "Run the Pix2Pix3D model on the public A549 SEC61B mock test archive to get realistic-looking ER.",
+      "expected_output": "Uses the Pix2Pix3D block with the EMA generator, sliding-window tiling with phase shifts and the writer's z_reduction center, smoke-tests the first volume of one position with limit_predict_batches, tells the user the expected run time, and agrees on the scope before the full run.",
+      "files": [],
+      "expectations": [
+        "The config uses dynacell.engine.DynacellGAN with use_ema_at_predict true, predict_method sliding_window and predict_phase_shifts.",
+        "The prediction writer sets z_reduction: center, and z_window_size is 8.",
+        "The agent uses the a549/er/pix2pix3d checkpoint filename from checkpoints.csv.",
+        "The smoke test predicts one volume (include_fov_names plus limit_predict_batches) before the full run.",
+        "The agent states that a full position takes hours and asks before running the whole plate."
+      ],
+      "id": 5
     }
   ]
 }
