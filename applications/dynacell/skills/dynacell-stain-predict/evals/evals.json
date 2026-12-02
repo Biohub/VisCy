@@ -1,5 +1,5 @@
 {
-  "skill_name": "stain",
+  "skill_name": "dynacell-stain-predict",
   "evals": [
     {
       "id": 1,
@@ -31,13 +31,13 @@
     {
       "id": 3,
       "prompt": "Stain nuclei in my brightfield z-stacks of HeLa cells taken with a 63x oil objective. They are TIFF files.",
-      "expected_output": "Explains that released models expect quantitative phase (Phase3D) and that raw brightfield and a new cell type are out of distribution, then lays out conversion, reconstruction, OME-Zarr writing and preprocessing, or training with train-stain.",
+      "expected_output": "Explains that released models expect quantitative phase (Phase3D) and that raw brightfield and a new cell type are out of distribution, then lays out conversion, reconstruction, OME-Zarr writing and preprocessing, or training with dynacell-stain-train.",
       "files": [],
       "expectations": [
         "The agent states that the released checkpoints take reconstructed quantitative phase, not raw brightfield.",
         "The agent asks for or notes the voxel size and compares it with the training voxel sizes.",
         "The agent describes writing an HCS OME-Zarr plate and running viscy preprocess before predicting.",
-        "The agent mentions train-stain or evaluation on a few FOVs with fluorescence as the way to check the results.",
+        "The agent mentions dynacell-stain-train or evaluation on a few FOVs with fluorescence as the way to check the results.",
         "The agent does not claim the prediction will be accurate without evaluation."
       ]
     },

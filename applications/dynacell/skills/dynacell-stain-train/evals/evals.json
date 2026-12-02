@@ -1,5 +1,5 @@
 {
-  "skill_name": "train-stain",
+  "skill_name": "dynacell-stain-train",
   "evals": [
     {
       "id": 1,
@@ -30,13 +30,13 @@
     {
       "id": 3,
       "prompt": "My FNet3D training job was killed by the cluster after two days. How do I continue it, and then use the model?",
-      "expected_output": "Resumes the same run with dynacell fit -c fit.yml --ckpt_path pointing at last.ckpt, then predicts with stain using model.init_args.ckpt_path and evaluates held-out data with eval-stain.",
+      "expected_output": "Resumes the same run with dynacell fit -c fit.yml --ckpt_path pointing at last.ckpt, then predicts with dynacell-stain-predict using model.init_args.ckpt_path and evaluates held-out data with dynacell-stain-eval.",
       "files": [],
       "expectations": [
         "The agent resumes with the top-level --ckpt_path set to the run's last.ckpt.",
         "The agent does not start a new run from scratch or change the config's recipe.",
         "For inference the agent uses model.init_args.ckpt_path, not --ckpt_path.",
-        "The agent recommends evaluating held-out positions with eval-stain."
+        "The agent recommends evaluating held-out positions with dynacell-stain-eval."
       ]
     },
     {

@@ -1,6 +1,6 @@
 ---
-name: train-stain
-description: Train a 3D virtual-staining model (FNet3D or CELL-Diff) that predicts an organelle fluorescence channel from label-free quantitative phase (Phase3D), on the public DynaCell training data or the user's own paired OME-Zarr data, with dynacell fit on one GPU. Use when no released checkpoint fits the user's cells, microscope or organelle. Not for inference with existing checkpoints (stain) or scoring predictions (eval-stain).
+name: dynacell-stain-train
+description: Train a 3D virtual-staining model (FNet3D or CELL-Diff) that predicts an organelle fluorescence channel from label-free quantitative phase (Phase3D), on the public DynaCell training data or the user's own paired OME-Zarr data, with dynacell fit on one GPU. Use when no released checkpoint fits the user's cells, microscope or organelle. Not for inference with existing checkpoints (dynacell-stain-predict) or scoring predictions (dynacell-stain-eval).
 ---
 
 # Train a virtual-staining model
@@ -10,7 +10,7 @@ Fit a model on paired label-free (`Phase3D`) and fluorescence volumes with
 [local execution](references/setup.md) first.
 
 Supporting files, relative to this skill folder (over MCP, read them as
-`skill://train-stain/<path>`):
+`skill://dynacell-stain-train/<path>`):
 
 - [references/setup.md](references/setup.md): install, runtime commit, GPU, MCP handling
 - [references/data.md](references/data.md): training data contract, public DynaCell archives, preparing own data, splits
@@ -21,15 +21,15 @@ flowchart LR
     D["Paired HCS OME-Zarr: Phase3D + fluorescence"] --> N["Normalization statistics"]
     N --> F["dynacell fit -c fit.yml"]
     F --> C["checkpoints/*.ckpt + logs"]
-    C --> S["stain: predict held-out data"]
-    S --> E["eval-stain: score against held-out fluorescence"]
+    C --> S["dynacell-stain-predict: predict held-out data"]
+    S --> E["dynacell-stain-eval: score against held-out fluorescence"]
 ```
 
 ## Workflow
 
 1. **Check that training is needed.** If a released checkpoint matches the
-   user's organelle and is close to their cells and microscope, suggest `stain`
-   first, followed by `eval-stain` on a few FOVs with fluorescence. Train when
+   user's organelle and is close to their cells and microscope, suggest `dynacell-stain-predict`
+   first, followed by `dynacell-stain-eval` on a few FOVs with fluorescence. Train when
    that evaluation is poor or no checkpoint matches.
 2. **Establish the data:** the training plate, source and target channel names,
    voxel size, and which positions are held out for testing. Check it against
@@ -50,8 +50,8 @@ flowchart LR
    job is kept alive (scheduler, `tmux`, `nohup`). Resume interrupted runs from
    `last.ckpt` as in [resuming](references/configs.md#resuming).
 7. **Hand off.** Report the best checkpoint path, the config, and the runtime
-   commit. Predict held-out positions with `stain` (same model block, the
-   checkpoint as `model.init_args.ckpt_path`) and score them with `eval-stain`.
+   commit. Predict held-out positions with `dynacell-stain-predict` (same model block, the
+   checkpoint as `model.init_args.ckpt_path`) and score them with `dynacell-stain-eval`.
 
 ## Rules
 

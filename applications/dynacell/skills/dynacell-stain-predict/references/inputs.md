@@ -57,7 +57,7 @@ YX 0.108 µm.
    from a brightfield z-stack (for example with waveorder). If the user has
    only raw brightfield or phase contrast, say the input is out of
    distribution for the released checkpoints and suggest reconstruction or
-   `train-stain`.
+   `dynacell-stain-train`.
 2. **Write an HCS OME-Zarr plate** if the data is not one yet. From NumPy
    arrays of shape `(T, C, Z, Y, X)` with iohub (installed with dynacell):
 

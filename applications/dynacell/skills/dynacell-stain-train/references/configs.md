@@ -129,7 +129,7 @@ days. The released FNet3D checkpoints trained 87,000 to 200,000 steps.
 Flow-matching generative model. Per step: one random 13 x 624 x 624 crop,
 randomly rotated, sheared and scaled, then center-cropped to 8 x 512 x 512.
 Both channels use min-max normalization on per-timepoint p1/p99, which
-`stain` must reuse at predict time.
+`dynacell-stain-predict` must reuse at predict time.
 
 GPU memory: 1 patch per step used about 31 GB; 2 patches ran out of memory on a
 48 GB A40. The released checkpoints trained with 4 patches per step on each of
@@ -305,4 +305,4 @@ dynacell fit -c fit.yml --ckpt_path runs/fnet3d_er/checkpoints/last.ckpt
 ```
 
 Use this top-level `--ckpt_path` only to resume the same run. To predict with
-the trained model, use `stain` with `model.init_args.ckpt_path`.
+the trained model, use `dynacell-stain-predict` with `model.init_args.ckpt_path`.

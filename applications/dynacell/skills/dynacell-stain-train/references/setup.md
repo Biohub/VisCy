@@ -27,7 +27,7 @@ dynacell --help
   takes a few minutes.
 - `dynacell` is not on PyPI, and plain `pip install` of the workspace packages
   pulls stale releases. Use the locked `uv sync` above.
-- The same environment serves `stain`, `train-stain` and `eval-stain`.
+- The same environment serves `dynacell-stain-predict`, `dynacell-stain-train` and `dynacell-stain-eval`.
 - `uv sync` installs software only; it does not download checkpoints or data.
 - Record `git rev-parse HEAD` with every run.
 
@@ -50,7 +50,7 @@ large, and scale the plan (FOV subset, fast sampler) to it.
 ## Files and resources
 
 - Read relative skill references through the same mechanism used for
-  `SKILL.md`. Over MCP, resolve them beneath `skill://stain/`.
+  `SKILL.md`. Over MCP, resolve them beneath `skill://dynacell-stain-train/`.
 - Save YAML blocks from the references as files in the user's working
   directory before passing them to the CLI. Never write into the skill folder.
 - Use a new output directory or store for each run.

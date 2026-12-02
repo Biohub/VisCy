@@ -1,6 +1,6 @@
 ---
-name: eval-stain
-description: Score virtual-staining predictions against fluorescence ground truth with the DynaCell evaluation suite - pixel metrics (PCC, SSIM, scale-invariant and foreground variants, FSC) and organelle segmentation metrics (Dice, IoU, optional instance AP for nucleus and membrane). Use after stain or any model that writes an HCS OME-Zarr prediction. Not for running inference (stain) or training (train-stain).
+name: dynacell-stain-eval
+description: Score virtual-staining predictions against fluorescence ground truth with the DynaCell evaluation suite - pixel metrics (PCC, SSIM, scale-invariant and foreground variants, FSC) and organelle segmentation metrics (Dice, IoU, optional instance AP for nucleus and membrane). Use after dynacell-stain-predict or any model that writes an HCS OME-Zarr prediction. Not for running inference (dynacell-stain-predict) or training (dynacell-stain-train).
 ---
 
 # Evaluate virtual staining
@@ -10,7 +10,7 @@ Compare a prediction store with a fluorescence ground-truth (GT) store using
 [local execution](references/setup.md) first.
 
 Supporting files, relative to this skill folder (over MCP, read them as
-`skill://eval-stain/<path>`):
+`skill://dynacell-stain-eval/<path>`):
 
 - [references/setup.md](references/setup.md): install, runtime commit, GPU, MCP handling
 - [references/metrics.md](references/metrics.md): commands per organelle, required keys, metrics, outputs, comparing models
@@ -29,7 +29,7 @@ flowchart LR
 ## Workflow
 
 1. **Collect the inputs:** prediction store and its channel name (stores from
-   `stain` use `<target_channel>_prediction`), GT store and channel, target
+   `dynacell-stain-predict` use `<target_channel>_prediction`), GT store and channel, target
    organelle, voxel size `[z, y, x]` in µm, and an output directory. Read
    channel names and voxel size from the stores rather than asking when you can.
 2. **Check that the stores line up:** both must hold the same positions (matched

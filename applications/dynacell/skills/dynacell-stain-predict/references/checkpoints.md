@@ -60,5 +60,5 @@ are out of scope for this version.
    voxel size and, if it differs substantially, suggest resampling the input
    to the training grid before prediction.
 
-A checkpoint the user trained with `train-stain` works the same way: reuse the
+A checkpoint the user trained with `dynacell-stain-train` works the same way: reuse the
 model block from its training config and the normalization of its family.

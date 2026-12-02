@@ -28,7 +28,7 @@ Common fields:
   directly, no extraction) or a `.zarr` directory.
 - `target_channel`: names the output channel only; the input does not need to
   contain it. Use the GT channel name of the matching DynaCell archive
-  (`Nuclei`, `Membrane` or `Structure`) so `eval-stain` commands line up, or any
+  (`Nuclei`, `Membrane` or `Structure`) so `dynacell-stain-eval` commands line up, or any
   name the user prefers.
 - `include_fov_names`: optional list of positions (`row/col/fov`, e.g.
   `"0/0/fov0000"`) for a smoke test or subset. Remove it for the full plate.

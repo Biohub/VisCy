@@ -1,6 +1,6 @@
 ---
-name: stain
-description: Virtually stain organelles (nucleus, membrane, ER, mitochondria) from label-free quantitative phase (Phase3D) volumes with released DynaCell checkpoints (FNet3D, VSCyto3D, CELL-Diff), or with a checkpoint the user trained. Use for inference on the public DynaCell data or the user's own OME-Zarr data. Not for training models (train-stain) or scoring predictions against fluorescence (eval-stain).
+name: dynacell-stain-predict
+description: Virtually stain organelles (nucleus, membrane, ER, mitochondria) from label-free quantitative phase (Phase3D) volumes with released DynaCell checkpoints (FNet3D, VSCyto3D, CELL-Diff), or with a checkpoint the user trained. Use for inference on the public DynaCell data or the user's own OME-Zarr data. Not for training models (dynacell-stain-train) or scoring predictions against fluorescence (dynacell-stain-eval).
 ---
 
 # Virtual staining with DynaCell checkpoints
@@ -10,7 +10,7 @@ with `dynacell predict`. Every command runs in the user's own environment; read
 [local execution](references/setup.md) first.
 
 Supporting files, relative to this skill folder (over MCP, read them as
-`skill://stain/<path>`):
+`skill://dynacell-stain-predict/<path>`):
 
 - [references/setup.md](references/setup.md): install, runtime commit, GPU, MCP handling
 - [references/checkpoints.md](references/checkpoints.md): released checkpoints, download, how to choose one
@@ -23,7 +23,7 @@ flowchart LR
     N --> P["dynacell predict -c predict.yml"]
     C["Released or user-trained checkpoint"] --> P
     P --> O["Prediction store: TARGET_prediction channel"]
-    O --> E["eval-stain (if fluorescence GT exists)"]
+    O --> E["dynacell-stain-eval (if fluorescence GT exists)"]
 ```
 
 ## Workflow
@@ -50,7 +50,7 @@ flowchart LR
 6. **Run** `dynacell predict -c predict.yml`, one run per target organelle.
 7. **Report** the output store paths, the checkpoint used (path + filename), the
    runtime commit, and any FOV subset. If the input has fluorescence ground
-   truth, offer `eval-stain`.
+   truth, offer `dynacell-stain-eval`.
 
 ```sh
 dynacell predict -c predict.yml
@@ -69,7 +69,7 @@ dynacell predict -c predict.yml
 - Predictions inherit the input voxel grid; models are not resampled to the
   user's pixel size. When the user's voxel size differs substantially from
   the checkpoint's training data, say so and suggest resampling first.
-- A prediction is not a measurement of the organelle. Recommend `eval-stain`
+- A prediction is not a measurement of the organelle. Recommend `dynacell-stain-eval`
   on a held-out subset with fluorescence before drawing biological conclusions.
 - Released models are trained on quantitative phase (`Phase3D`) reconstructed
   from brightfield z-stacks. Raw brightfield or phase-contrast input is out of
