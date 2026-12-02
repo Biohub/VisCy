@@ -48,6 +48,7 @@ The checkpoint inventory below identifies the artifacts available here.
 | --- | --- | --- |
 | Embed | DynaCLR-2D-MIP-BagOfChannels | One shared encoder for organelle-remodeling analysis |
 | Stain | CELL-Diff, FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D | Full DynaCell v1 release: 68 checkpoints across three training sets and four organelles; plus 12 A549 demo copies used by the Space |
+| Pretraining | VSCyto3D FCMAE encoder (Cytoland) | The self-supervised pretrain that the VSCyto3D models start from |
 
 [VisCy](https://github.com/Biohub/VisCy) provides the model implementations and analysis workflows.
 The [DynaCell evaluation suite project page](https://biohub.github.io/dynacell/) describes the virtual-staining benchmark.
@@ -99,7 +100,7 @@ Each checkpoint predicts one fluorescence target.
 
 ## Virtual-staining files
 
-This repository mirrors every checkpoint released with the DynaCell evaluation suite: the `models/` tree of the public AWS Open Data release `s3://dynacell/v1/models/`, with the same paths and bytes.
+This repository mirrors every checkpoint released with the DynaCell evaluation suite: the `models/` tree of the public AWS Open Data release `s3://dynacell/v1/models/`, with the same paths and bytes. `dynacell_embed/`, `pretrained/` and the root demo copies are not part of the S3 release.
 
 ```
 {train_set}/{organelle}/{model}/
@@ -136,6 +137,21 @@ See the [demo Space](https://huggingface.co/spaces/biohub/dynacell) and
 [VisCy `applications/dynacell`](https://github.com/Biohub/VisCy/tree/main/applications/dynacell) for the prediction workflow.
 See the [Embed instructions](dynacell_embed/README.md) for cell feature extraction.
 
+## VSCyto3D FCMAE pretrain
+
+`pretrained/vscyto3d_fcmae/` holds the self-supervised weights from
+[*Robust virtual staining of landmark organelles with Cytoland*](https://www.nature.com/articles/s42256-025-01046-2):
+the 3D UNeXt2 network pretrained as a fully convolutional masked autoencoder (FCMAE) on label-free volumes for 400 epochs.
+The Cytoland VSCyto3D model and the DynaCell `vscyto3d` checkpoints were fine-tuned from it; to reproduce them, load only its encoder (`encoder_only: true`).
+It is not a virtual-staining model on its own, and it is not part of the S3 release.
+
+| Artifact | Description |
+| --- | --- |
+| [Checkpoint](pretrained/vscyto3d_fcmae/vscyto3d_fcmae_pretrain.ckpt) | Weights-only Lightning checkpoint (encoder and pretraining decoder, 30.2 M parameters), bit-identical to the final pretraining weights |
+| [Instructions](pretrained/vscyto3d_fcmae/README.md) | Architecture, loading, and citation |
+
+Cite the Cytoland paper when using these weights (see [Pretrain citation](#pretrain-citation)).
+
 ## Virtual-staining training data
 
 `a549` checkpoints were trained on the A549 dataset (Biohub imaging infectomics dataset): live A549 cells imaged with the Mantis microscope, training split `s3://dynacell/v1/data/biohub-a549/train/`.
@@ -167,5 +183,22 @@ BSD 3-Clause — © CZ Biohub SF.
                Leonetti, Manuel D. and Arias, Carolina and Huang, Bo and Mehta, Shalin B.},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS 2026), Evaluations and Datasets Track},
   year      = {2026}
+}
+```
+
+## Pretrain citation
+
+```bibtex
+@article{liu2025robust,
+  title   = {Robust virtual staining of landmark organelles with {Cytoland}},
+  author  = {Liu, Ziwen and Hirata-Miyasaki, Eduardo and Pradeep, Soorya and Rahm, Johanna V and
+             Foley, Christian and Chandler, Talon and Ivanov, Ivan E and Woosley, Hunter O and
+             Lee, See-Chi and Khadka, Sudip and others},
+  journal = {Nature Machine Intelligence},
+  volume  = {7},
+  number  = {6},
+  pages   = {901--915},
+  year    = {2025},
+  doi     = {10.1038/s42256-025-01046-2}
 }
 ```
