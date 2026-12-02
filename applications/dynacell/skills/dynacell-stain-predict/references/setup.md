@@ -38,9 +38,13 @@ Measured on one 48 GB NVIDIA A40 with A549 volumes of 48 x 640 x 960 voxels:
 | Task | GPU memory | Time |
 | --- | --- | --- |
 | Predict, FNet3D (`full_image`) | ~22 GB | ~15 s per volume |
-| Predict, VSCyto3D | ~2 GB | ~3 s per volume |
+| Predict, VSCyto3D or UNeXt2 | ~2 GB | ~3 s per volume |
+| Predict, UNetViT3D (sliding window) | ~7 GB | up to ~3 min per volume (shared GPU) |
+| Predict, Pix2Pix3D (4 shifted tilings) | ~7 GB | 13-26 min per volume (shared GPU) |
 | Predict, CELL-Diff (fast sampler) | ~6 GB | ~5 min per volume |
 | Fit, FNet3D (48 patches of 32 x 64 x 64 per step) | ~19 GB | ~4 s per step |
+| Fit, VSCyto3D or UNeXt2 (32 patches per step) | ~30 GB | not measured |
+| Fit, UNetViT3D or Pix2Pix3D (1 patch per step) | ~27 GB | not measured |
 | Fit, CELL-Diff (1 patch per step) | ~31 GB | not measured |
 | Evaluate, pixel + mask | ~13-15 GB | ~1-2 min per FOV of 10 timepoints |
 

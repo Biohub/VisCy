@@ -89,6 +89,4 @@ Evaluate trained models on the matching `test/` archive (same names), never on
    learns any misalignment as blur.
 
 To fine-tune instead of training from scratch, start from a released
-checkpoint of the same family by setting `model.init_args.ckpt_path` in the fit
-config (weights only; the optimizer starts fresh). This route was not run for
-this skill.
+checkpoint of the same family; see [fine-tuning](configs.md#fine-tuning).

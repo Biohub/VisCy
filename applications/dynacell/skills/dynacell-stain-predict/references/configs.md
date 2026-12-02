@@ -2,15 +2,20 @@
 
 Each block below ran end to end on the public A549 ER test archive
 (`data/biohub-a549/test/SEC61B_mock.ozx`) at the runtime commit in
-[setup](setup.md). FNet3D and VSCyto3D predictions matched the DynaCell
-internal evaluation of the same checkpoints on all 120 FOV x timepoint
-volumes (mean PCC difference below 1e-5). CELL-Diff matched on the mean (0.705
-vs 0.707 on 10 volumes); single volumes vary because the model samples noise.
+[setup](setup.md), and its predictions were compared with the DynaCell
+internal evaluation of the same checkpoint:
 
-Every released `fnet3d`, `vscyto3d`, `unext2` and `celldiff` checkpoint (48,
-all train sets and organelles) loads into the matching block below with strict
-key matching. Only the A549 ER and membrane predictions were compared with the
-internal evaluation.
+- FNet3D, VSCyto3D and UNeXt2: all 120 FOV x timepoint volumes, mean PCC
+  difference below 1e-5.
+- UNetViT3D (2 FOVs, 20 volumes) and Pix2Pix3D (1 FOV, 10 volumes): PCC within
+  5e-6 of the internal evaluation on every volume, and voxel-wise identical to
+  the internal predictions up to float rounding.
+- CELL-Diff: matched on the mean (0.705 vs 0.707 on 10 volumes); single
+  volumes vary because the model samples noise.
+
+Every released checkpoint (68, all families, train sets and organelles) loads
+into the matching block below with strict key matching. Only the A549 ER and
+membrane predictions were compared with the internal evaluation.
 
 Save the block as `predict.yml` in the user's working directory and fill every
 `TODO`. Run it with:
@@ -148,6 +153,146 @@ return_predictions: false
 ```
 
 Z must be at least 15.
+
+## UNetViT3D
+
+A U-Net with a vision-transformer bottleneck. Its input is fixed at
+8 x 512 x 512, so the predictor slides 512 x 512 windows over larger fields
+of view (`sliding_window`) and blends their overlaps with a cosine weight.
+
+```yaml
+seed_everything: 42
+trainer:
+  accelerator: gpu
+  devices: 1
+  strategy: auto
+  num_nodes: 1
+  precision: 32-true
+  logger: false
+  callbacks:
+    - class_path: viscy_utils.callbacks.prediction_writer.HCSPredictionWriter
+      init_args:
+        output_store: predictions/unetvit3d_er.zarr  # TODO: new output store
+model:
+  class_path: dynacell.engine.DynacellUNet
+  init_args:
+    architecture: UNetViT3D
+    model_config:
+      in_channels: 1
+      out_channels: 1
+      input_spatial_size: [8, 512, 512]
+      dims: [64, 128, 256, 256]
+      num_res_block: [2, 2, 2]
+      hidden_size: 512
+      num_heads: 8
+      dim_head: 64
+      num_hidden_layers: 8
+      patch_size: 4
+    predict_method: sliding_window
+    predict_overlap: [4, 256, 256]
+    predict_blend: cosine
+    ckpt_path: checkpoints/a549_er_unetvit3d.ckpt  # TODO: downloaded checkpoint
+data:
+  class_path: viscy_data.hcs.HCSDataModule
+  init_args:
+    data_path: data/SEC61B_mock.ozx  # TODO: input plate (.ozx or .zarr)
+    source_channel: Phase3D
+    target_channel: Structure  # TODO: output channel name
+    z_window_size: 8  # must equal input_spatial_size[0]
+    yx_patch_size: [512, 512]
+    batch_size: 1
+    num_workers: 0
+    include_fov_names: ["0/0/fov0000"]  # TODO: subset first; remove for the full plate
+    normalizations:
+      - class_path: viscy_transforms.NormalizeSampled
+        init_args:
+          keys: [Phase3D]
+          level: fov_statistics
+          subtrahend: mean
+          divisor: std
+    augmentations: []
+return_predictions: false
+```
+
+Z must be at least 8; fields of view smaller than 512 x 512 in YX were not
+tested. Do not use `full_image` (the setting in the released `config.yaml`):
+the network accepts only its fixed input size.
+
+## Pix2Pix3D
+
+A conditional GAN whose generator is the UNetViT3D network above. Predict runs
+the exponential-moving-average (EMA) copy of the generator, which the paper's
+numbers use, and averages four tilings shifted by a few pixels to remove
+tiling and token-grid artifacts. The output is deterministic. The writer's
+`z_reduction: center` takes each Z plane from the window centred on it. The
+discriminator block must be present because the checkpoint carries its
+weights.
+
+```yaml
+seed_everything: 42
+trainer:
+  accelerator: gpu
+  devices: 1
+  strategy: auto
+  num_nodes: 1
+  precision: 32-true
+  logger: false
+  callbacks:
+    - class_path: viscy_utils.callbacks.prediction_writer.HCSPredictionWriter
+      init_args:
+        output_store: predictions/pix2pix3d_er.zarr  # TODO: new output store
+        z_reduction: center
+model:
+  class_path: dynacell.engine.DynacellGAN
+  init_args:
+    architecture: UNetViT3D
+    generator_config:
+      in_channels: 1
+      out_channels: 1
+      input_spatial_size: [8, 512, 512]
+      dims: [64, 128, 256, 256]
+      num_res_block: [2, 2, 2]
+      hidden_size: 512
+      num_heads: 8
+      dim_head: 64
+      num_hidden_layers: 8
+      patch_size: 4
+    discriminator_config:
+      base_channels: 64
+      in_channels: 2
+      num_scales: 2
+      use_spectral_norm: true
+    use_ema_at_predict: true
+    predict_method: sliding_window
+    predict_overlap: [4, 256, 256]
+    predict_blend: cosine
+    predict_phase_shifts: [[0, 0], [5, 11], [11, 22], [22, 5]]
+    ckpt_path: checkpoints/a549_er_pix2pix3d.ckpt  # TODO: downloaded checkpoint
+data:
+  class_path: viscy_data.hcs.HCSDataModule
+  init_args:
+    data_path: data/SEC61B_mock.ozx  # TODO: input plate (.ozx or .zarr)
+    source_channel: Phase3D
+    target_channel: Structure  # TODO: output channel name
+    z_window_size: 8  # must equal input_spatial_size[0]
+    yx_patch_size: [512, 512]
+    batch_size: 1
+    num_workers: 0
+    include_fov_names: ["0/0/fov0000"]  # TODO: subset first; remove for the full plate
+    normalizations:
+      - class_path: viscy_transforms.NormalizeSampled
+        init_args:
+          keys: [Phase3D]
+          level: fov_statistics
+          subtrahend: mean
+          divisor: std
+    augmentations: []
+return_predictions: false
+```
+
+The log line `DynacellGAN predict: using EMA generator` confirms the right
+generator. Keep `use_ema_at_predict: true`: the raw generator gives a slightly
+different image whose PCC is close enough to hide the mistake.
 
 ## CELL-Diff
 

@@ -27,21 +27,23 @@ curl -fL -o checkpoints/a549_er_fnet3d.ckpt \
   "https://dynacell.s3.us-west-2.amazonaws.com/v1/models/a549/er/fnet3d/epoch=350-step=185679.ckpt"
 ```
 
-Sizes per checkpoint: FNet3D 0.42 GB, VSCyto3D and UNeXt2 0.39 GB, CELL-Diff
-1.12 GB.
+Sizes per checkpoint: FNet3D 0.42 GB, VSCyto3D and UNeXt2 0.39 GB, UNetViT3D
+0.94 GB, CELL-Diff 1.12 GB, Pix2Pix3D 1.51 GB.
 
-## Families covered by this skill
+## Families
 
 | `model` folder | Paper name | Config block | Z window | Notes |
 | --- | --- | --- | --- | --- |
 | `fnet3d` | FNet3D | [FNet3D](configs.md#fnet3d) | 32 | deterministic; needs the most GPU memory at `full_image` |
 | `vscyto3d` | VSCyto3D (FCMAE-pretrained UNeXt2) | [VSCyto3D](configs.md#vscyto3d-and-unext2) | 15 | deterministic; fastest |
 | `unext2` | UNeXt2 trained from scratch | [VSCyto3D](configs.md#vscyto3d-and-unext2) | 15 | same block as VSCyto3D (`architecture: fcmae`), its own checkpoint |
+| `unetvit3d` | UNetViT3D (U-Net with a ViT bottleneck) | [UNetViT3D](configs.md#unetvit3d) | 8 | deterministic; fixed 8 x 512 x 512 input, tiled in YX |
+| `pix2pix3d` | Pix2Pix3D (GAN, UNetViT3D generator) | [Pix2Pix3D](configs.md#pix2pix3d) | 8 | deterministic at predict (EMA generator); realistic texture; ~4x slower than UNetViT3D |
 | `celldiff` | CELL-Diff (flow matching) | [CELL-Diff](configs.md#cell-diff) | 8 per tile | generative and stochastic; realistic texture; slowest |
 
-`unetvit3d` and `pix2pix3d` checkpoints are released too, but this skill has no
-verified configuration for them yet. Do not improvise one; tell the user they
-are out of scope for this version.
+Not every family exists for every training set and organelle: there are 12
+checkpoints per family except `unetvit3d`, which has 8 (none for `a549` or
+`joint` nucleus and membrane). Check `checkpoints.csv`.
 
 ## Choosing a checkpoint
 
@@ -52,9 +54,10 @@ are out of scope for this version.
    - hiPSC or similar epithelial colonies → `ipsc`.
    - Unsure or mixed → `joint` (trained on both).
 3. **Family:** start with `vscyto3d` (fast and deterministic). Use
-   `fnet3d` for a second deterministic baseline. Use `celldiff` when the user
-   wants realistic texture and accepts stochastic output and ~100x longer
-   runtime; run it on a FOV subset first.
+   `fnet3d` or `unext2` for a second deterministic baseline, and `unetvit3d`
+   for a transformer baseline. Use `pix2pix3d` (deterministic) or `celldiff`
+   (stochastic) when the user wants realistic texture and accepts runs 100x or
+   more slower than VSCyto3D; run those on a FOV subset first.
 4. **Voxel size:** training grids are A549 Z 0.174 µm, YX 0.1494 µm; hiPSC
    Z 0.290 µm, YX 0.108 µm. Models are not scale-invariant. Ask for the user's
    voxel size and, if it differs substantially, suggest resampling the input
