@@ -27,10 +27,10 @@ crop `keys` and `w_key` together. DynaCell archives name targets `Nuclei`,
 | Family | Starts from | Patches per step on a 48 GB GPU (released) | GPU memory | Released budget | Choose when |
 | --- | --- | --- | --- | --- | --- |
 | [FNet3D](#fnet3d) | random init | 48 (48) | ~19 GB | 87,000-200,000 steps | first model; simplest recipe |
-| [UNeXt2](#vscyto3d-and-unext2) | random init | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | a stronger deterministic model |
+| [UNeXt2](#vscyto3d-and-unext2) | random init | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | a deterministic model with a larger network and mixed L1 + MS-SSIM loss |
 | [VSCyto3D](#vscyto3d-and-unext2) | a pretrained checkpoint | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | same network as UNeXt2 with a pretrained start |
 | [UNetViT3D](#unetvit3d) | random init | 1 (4) | ~27 GB | 20 epochs | a transformer baseline |
-| [Pix2Pix3D](#pix2pix3d) | random init | 1 (4 per GPU on 4 GPUs) | ~27 GB | 40 epochs | realistic texture with deterministic output; GAN training is less stable |
+| [Pix2Pix3D](#pix2pix3d) | random init | 1 (4 per GPU on 4 GPUs) | ~27 GB | 40 epochs | realistic texture with deterministic output; two networks to monitor |
 | [CELL-Diff](#cell-diff) | random init | 1 (4 per GPU on 4 GPUs) | ~31 GB | 20 epochs | realistic texture, stochastic output |
 
 GPU memory is the measured peak per process at the batch in the third column.
@@ -226,9 +226,11 @@ model:
     log_batches_per_epoch: 8
     log_samples_per_batch: 1
     example_input_yx_shape: [256, 256]
-    # VSCyto3D: add one of these (see the notes below)
+    # VSCyto3D, option A: start from the released DynaCell vscyto3d checkpoint
     # ckpt_path: checkpoints/a549_er_vscyto3d.ckpt
-    # encoder_only: true  # with the public VSCyto3D checkpoint as ckpt_path
+    # VSCyto3D, option B: encoder only, from the public VSCyto3D checkpoint
+    # ckpt_path: checkpoints/vscyto3d_public.ckpt
+    # encoder_only: true
 data:
   class_path: viscy_data.hcs.HCSDataModule
   init_args:
@@ -823,6 +825,6 @@ reached 0.163 after 10 steps vs 0.945 for UNeXt2 from random init. Fine-tuning
 was run for FNet3D and VSCyto3D only; the number of steps a fine-tune needs
 was not measured. Agree on a step budget with the user, evaluate on held-out
 positions, and compare with the released checkpoint on the same positions.
-In the FNet3D check, validation loss rose over the first 10 steps at the
-recipe's learning rate (0.198 to 0.286) before falling; a lower `lr` may
-avoid that but was not tested.
+In the FNet3D check at the recipe's learning rate, validation loss was 0.198
+at step 0, 0.286 at step 10 and 0.214 at step 20; a lower `lr` may avoid the
+early rise but was not tested.

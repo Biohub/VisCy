@@ -215,8 +215,9 @@ return_predictions: false
 ```
 
 Z must be at least 8; fields of view smaller than 512 x 512 in YX were not
-tested. Do not use `full_image` (the setting in the released `config.yaml`):
-the network accepts only its fixed input size.
+tested. Use `sliding_window`, as the released predictions did. The released
+`config.yaml` says `full_image`, which was not run; the network is built for
+its fixed input size.
 
 ## Pix2Pix3D
 
@@ -224,9 +225,9 @@ A conditional GAN whose generator is the UNetViT3D network above. Predict runs
 the exponential-moving-average (EMA) copy of the generator, which the paper's
 numbers use, and averages four tilings shifted by a few pixels to remove
 tiling and token-grid artifacts. The output is deterministic. The writer's
-`z_reduction: center` takes each Z plane from the window centred on it. The
-discriminator block must be present because the checkpoint carries its
-weights.
+`z_reduction: center` takes each Z plane from the window centred on it. Keep
+the discriminator block as written: the checkpoint carries its weights, and a
+predict without it was not run.
 
 ```yaml
 seed_everything: 42

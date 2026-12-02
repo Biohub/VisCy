@@ -95,7 +95,7 @@ directory, and run:
 dynacell fit -c configs/fit_<model>_<organelle>.yml
 ```
 
-It passes when it stops after 20 steps and writes `last.ckpt`. On out-of-memory
+It passes when it stops at the smoke step limit and writes `last.ckpt`. On out-of-memory
 errors, lower the batch as the family's notes say, then rerun the smoke test.
 Report the peak GPU memory and seconds per step.
 

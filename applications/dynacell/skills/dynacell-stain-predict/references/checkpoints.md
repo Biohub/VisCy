@@ -38,7 +38,7 @@ Sizes per checkpoint: FNet3D 0.42 GB, VSCyto3D and UNeXt2 0.39 GB, UNetViT3D
 | `vscyto3d` | VSCyto3D (FCMAE-pretrained UNeXt2) | [VSCyto3D](configs.md#vscyto3d-and-unext2) | 15 | deterministic; fastest |
 | `unext2` | UNeXt2 trained from scratch | [VSCyto3D](configs.md#vscyto3d-and-unext2) | 15 | same block as VSCyto3D (`architecture: fcmae`), its own checkpoint |
 | `unetvit3d` | UNetViT3D (U-Net with a ViT bottleneck) | [UNetViT3D](configs.md#unetvit3d) | 8 | deterministic; fixed 8 x 512 x 512 input, tiled in YX |
-| `pix2pix3d` | Pix2Pix3D (GAN, UNetViT3D generator) | [Pix2Pix3D](configs.md#pix2pix3d) | 8 | deterministic at predict (EMA generator); realistic texture; ~4x slower than UNetViT3D |
+| `pix2pix3d` | Pix2Pix3D (GAN, UNetViT3D generator) | [Pix2Pix3D](configs.md#pix2pix3d) | 8 | deterministic at predict (EMA generator); realistic texture; about 4x slower than UNetViT3D (estimated from its 4 tilings) |
 | `celldiff` | CELL-Diff (flow matching) | [CELL-Diff](configs.md#cell-diff) | 8 per tile | generative and stochastic; realistic texture; slowest |
 
 Not every family exists for every training set and organelle: there are 12
