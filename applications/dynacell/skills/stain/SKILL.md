@@ -22,7 +22,7 @@ flowchart LR
     D["HCS OME-Zarr with Phase3D (.ozx or .zarr)"] --> N["Normalization statistics in .zattrs"]
     N --> P["dynacell predict -c predict.yml"]
     C["Released or user-trained checkpoint"] --> P
-    P --> O["Prediction store: <target>_prediction"]
+    P --> O["Prediction store: TARGET_prediction channel"]
     O --> E["eval-stain (if fluorescence GT exists)"]
 ```
 

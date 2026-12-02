@@ -17,7 +17,7 @@ Supporting files, relative to this skill folder (over MCP, read them as
 
 ```mermaid
 flowchart LR
-    P["Prediction store (<target>_prediction)"] --> E["dynacell evaluate"]
+    P["Prediction store (TARGET_prediction)"] --> E["dynacell evaluate"]
     G["Fluorescence GT store"] --> E
     E --> PX["Pixel metrics: PCC, SSIM, FSC, ..."]
     E --> S["Segment prediction and GT"]

@@ -121,8 +121,8 @@ data:
 ```
 
 The input Z depth must be at least 32. The smoke run measured about 4 s per
-step on a shared A40, so 200,000 steps take roughly a week on that GPU; the
-released FNet3D checkpoints trained 87,000 to 200,000 steps.
+step over 20 steps on a shared A40; at that rate 200,000 steps take about 10
+days. The released FNet3D checkpoints trained 87,000 to 200,000 steps.
 
 ## CELL-Diff
 
