@@ -164,11 +164,16 @@ memory. They differ only in the starting weights:
 - **VSCyto3D:** the encoder starts from the FCMAE-pretrained weights of the
   Cytoland paper, the same weights the released DynaCell `vscyto3d`
   checkpoints started from, and the decoder from random init. Download
-  them from Hugging Face (0.12 GB):
+  them from the DynaCell checkpoint repository on Hugging Face (0.12 GB):
 
   ```sh
-  hf download biohub/VSCyto3D-FCMAE vscyto3d_fcmae_pretrain.ckpt --local-dir checkpoints
+  hf download biohub/dynacell-checkpoints \
+    pretrained/vscyto3d_fcmae/vscyto3d_fcmae_pretrain.ckpt --local-dir checkpoints
   ```
+
+  The file lands in `checkpoints/pretrained/vscyto3d_fcmae/`. If the
+  download fails with `Repository not found`, the repository is not public
+  yet; tell the user and offer option B.
 
   and set `ckpt_path` to the file and `encoder_only: true` (option A in the
   block). To continue from a released DynaCell `vscyto3d` checkpoint of the
@@ -230,7 +235,7 @@ model:
     log_samples_per_batch: 1
     example_input_yx_shape: [256, 256]
     # VSCyto3D, option A (paper recipe): encoder from the FCMAE pretrain
-    # ckpt_path: checkpoints/vscyto3d_fcmae_pretrain.ckpt
+    # ckpt_path: checkpoints/pretrained/vscyto3d_fcmae/vscyto3d_fcmae_pretrain.ckpt
     # encoder_only: true
     # VSCyto3D, option B: continue from a released DynaCell vscyto3d checkpoint
     # ckpt_path: checkpoints/a549_er_vscyto3d.ckpt
