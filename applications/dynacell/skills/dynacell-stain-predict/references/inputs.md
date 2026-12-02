@@ -23,6 +23,26 @@
 The prediction store mirrors the input's positions and timepoints with one
 channel, `<target_channel>_prediction`, in float32.
 
+## Inspecting a store
+
+Run this with the dynacell environment's Python to see what a store holds:
+
+```python
+from iohub import open_ome_zarr
+
+with open_ome_zarr("own_data.zarr", mode="r") as plate:  # also works on .ozx
+    print("channels:", plate.channel_names)
+    positions = list(plate.positions())
+    print("positions:", len(positions), "e.g.", [name for name, _ in positions[:3]])
+    name, pos = positions[0]
+    print("shape (T, C, Z, Y, X):", pos["0"].shape, "scale (T, C, Z, Y, X):", pos.scale)
+    print("normalization stats:", list(pos.zattrs.get("normalization", {})))
+```
+
+`normalization stats` lists the channels that already have statistics; an
+empty list means `viscy preprocess` is still needed. A scale of all ones
+usually means the voxel size was not recorded; ask the user for it.
+
 ## Public DynaCell data
 
 The DynaCell v1 dataset is on AWS Open Data at `s3://dynacell/v1/data/`

@@ -20,6 +20,22 @@ Useful optional keys: `limit_positions=N` (first N positions only),
 `force_recompute.final_metrics=true` (ignore saved results),
 `compute_microssim=false` (skip MicroMS3IM to save time).
 
+## Checking the stores
+
+```python
+from iohub import open_ome_zarr
+
+for path in ["predictions/fnet3d_er.zarr", "data/SEC61B_mock.ozx"]:
+    with open_ome_zarr(path, mode="r") as plate:
+        positions = {name: pos["0"].shape for name, pos in plate.positions()}
+        first = next(iter(positions))
+        print(path, plate.channel_names, len(positions), "positions;",
+              first, positions[first], "scale", plate[first].scale)
+```
+
+Compare the position names, the T and ZYX parts of the shapes, and the channel
+names between the two lines.
+
 ## Commands
 
 ### ER or mitochondria
@@ -114,6 +130,21 @@ Mask metrics (`mask_metrics.csv`): `Dice`, `IoU`, `Precision`, `Recall` and
 `Accuracy` between segmentations of the prediction and of the GT. With
 `compute_instance_ap=true`: average precision at IoU 0.50 to 0.95 (`AP_0.50`
 ... `AP_0.95`), `mAP`, `instance_dice`, and object counts `n_gt` / `n_pred`.
+
+## Reference values
+
+Mean PCC of released A549-trained checkpoints on the public A549 mock test
+archives, as measured for this skill (all 12 positions x 10 timepoints unless
+noted); the DynaCell internal evaluation agrees:
+
+| Organelle | FNet3D | VSCyto3D | CELL-Diff (fast sampler) |
+| --- | --- | --- | --- |
+| ER (`SEC61B_mock`) | 0.726 | 0.731 | 0.705 (1 position) |
+| Membrane (`CAAX_mock`) | 0.738 (2 positions) | | |
+
+Evaluating a released checkpoint on its public test archive should reproduce
+these values to about 0.001 for deterministic models. A large gap points to a
+setup problem (wrong channel, normalization or checkpoint), not to the model.
 
 ## Outputs in `save.save_dir`
 
