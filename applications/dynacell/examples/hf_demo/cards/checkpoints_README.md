@@ -122,7 +122,7 @@ See the [Embed instructions](dynacell_embed/README.md) for cell feature extracti
 
 ## Virtual-staining training data
 
-The training data contain live A549 cells imaged with the Mantis microscope.
+The training data come from the A549 dataset (Biohub imaging infectomics dataset): live A549 cells imaged with the Mantis microscope.
 The label-free input is quantitative phase (`Phase3D`) reconstructed from brightfield z-stacks, paired with experimental fluorescence.
 The virtual-staining models use the training split at `s3://dynacell/v1/data/biohub-a549/train/`.
 ER and mitochondrial targets use raw fluorescence without deconvolution.

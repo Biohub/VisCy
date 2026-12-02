@@ -16,9 +16,10 @@ labeling. Many models exist for this task, but their performance on volumetric
 time-lapse data remains poorly characterized. The DynaCell evaluation suite
 addresses this gap with three linked components:
 
-- **Data** — a new paired label-free and fluorescence 3D time-lapse dataset of
-  live A549 cells (Mantis light-sheet microscope, 20-hour imaging, 4 organelles,
-  Zika/Dengue perturbations), plus a reprocessed, curated subset of the Allen
+- **Data** — the A549 dataset (Biohub imaging infectomics dataset), a new
+  paired label-free and fluorescence 3D time-lapse dataset of live A549 cells
+  (Mantis light-sheet microscope, 20-hour imaging, 4 organelles, Zika/Dengue
+  perturbations), plus a reprocessed, curated subset of the Allen
   Institute WTC-11 hiPSC dataset for cross-cell-type and cross-microscope
   evaluation.
 - **Baseline models** — four regression baselines, a deterministic 3D Pix2Pix
@@ -219,7 +220,7 @@ a bare invocation writes **and** submits.
 ## Data and code availability
 
 - **Code** — BSD-3-Clause, [github.com/Biohub/VisCy](https://github.com/Biohub/VisCy/tree/main/applications/dynacell).
-- **Data** — OME-Zarr stores hosted on AWS Open Data. The DynaCell A549 dataset
+- **Data** — OME-Zarr stores hosted on AWS Open Data. The A549 dataset
   is released under CC-BY-4.0; the reprocessed iPSC subset under the Allen
   Institute Terms of Use.
 - **Demo** — a small demo subsample is at

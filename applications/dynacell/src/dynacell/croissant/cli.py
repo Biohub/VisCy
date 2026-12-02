@@ -252,7 +252,8 @@ def _a549_static_fields():
         aws_bucket="dynacell",
         aws_prefix="v1",
         rai_data_collection=(
-            "The DynaCell A549 dataset was acquired on the Mantis correlative "
+            "The A549 dataset (Biohub imaging infectomics dataset) was "
+            "acquired on the Mantis correlative "
             "light-sheet fluorescence and label-free microscope at Biohub "
             "San Francisco. A549 human lung adenocarcinoma cells (ATCC CCL-185) "
             "were cultured and imaged under three conditions: mock-infected, "
@@ -431,7 +432,8 @@ def _aics_hipsc_static_fields():
         aws_bucket="dynacell",
         aws_prefix="v1",
         rai_data_collection=(
-            "The DynaCell iPSC subset is reprocessed from the Allen "
+            "The iPSC dataset of the DynaCell evaluation suite is "
+            "reprocessed from the Allen "
             "Institute hiPSC Single-cell Image Dataset (Viana et al., "
             "Nature 2023). The Allen Institute for Cell Science acquired "
             "paired brightfield and 3D confocal fluorescence volumes of "
@@ -477,7 +479,7 @@ def _aics_hipsc_static_fields():
         rai_data_limitations=(
             "Single iPSC line (WTC-11); organelle morphology may differ "
             "from differentiated cell types or other iPSC lines. The "
-            "DynaCell subset covers 4 of the broader Allen Institute "
+            "iPSC dataset covers 4 of the broader Allen Institute "
             "organelle target set; users wanting additional markers "
             "should consult the original Allen dataset (linked in "
             "prov:wasDerivedFrom). The Phase3D channel is computationally "
@@ -526,7 +528,8 @@ def _aics_hipsc_static_fields():
                 "description": (
                     "Original paired imaging dataset of WTC-11 hiPSC "
                     "lines acquired on the Allen Institute spinning-disk "
-                    "confocal microscope; the DynaCell iPSC subset "
+                    "confocal microscope; the iPSC dataset of the DynaCell "
+                    "evaluation suite "
                     "reprocesses 4 of the broader Allen target set with "
                     "phase reconstruction added via the open-source "
                     "waveorder pipeline. Citation: Viana, M.P., Chen, "
