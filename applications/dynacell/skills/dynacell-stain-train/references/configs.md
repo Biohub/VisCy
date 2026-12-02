@@ -34,9 +34,9 @@ crop `keys` and `w_key` together. DynaCell archives name targets `Nuclei`,
 | [CELL-Diff](#cell-diff) | random init | 1 (4 per GPU on 4 GPUs) | ~31 GB | 20 epochs | realistic texture, stochastic output |
 
 GPU memory is the measured peak per process at the batch in the third column.
-For UNetViT3D and Pix2Pix3D, 2 patches per step ran out of memory on a 48 GB
-GPU that other jobs were sharing; whether 2 fit on an empty 48 GB GPU was not
-tested. On an 80 GB GPU, try the released batch with a smoke test.
+For UNetViT3D and Pix2Pix3D, 2 patches per step ran out of memory on an empty
+48 GB A40, so 1 patch is the most a 48 GB card fits. On an 80 GB GPU, try the
+released batch with a smoke test.
 
 A smaller batch than released means more optimizer steps per epoch and a
 different effective batch; results can differ from the paper's checkpoints.
@@ -318,8 +318,8 @@ U-Net with a vision-transformer bottleneck and a fixed 8 x 512 x 512 input.
 Per step: one random 13 x 624 x 624 crop, randomly rotated, sheared and
 scaled, then center-cropped to 8 x 512 x 512; MSE loss (the default when no
 `loss_function` is given). The released recipe used 4 patches per step on one
-GPU; this block uses 1, the largest batch measured to fit a 48 GB GPU (about
-27 GB).
+GPU; this block uses 1 (about 27 GB), because 2 ran out of memory on an empty
+48 GB A40.
 
 ```yaml
 seed_everything: 42
