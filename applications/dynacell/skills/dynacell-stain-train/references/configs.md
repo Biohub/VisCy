@@ -28,7 +28,7 @@ crop `keys` and `w_key` together. DynaCell archives name targets `Nuclei`,
 | --- | --- | --- | --- | --- | --- |
 | [FNet3D](#fnet3d) | random init | 48 (48) | ~19 GB | 87,000-200,000 steps | first model; simplest recipe |
 | [UNeXt2](#vscyto3d-and-unext2) | random init | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | a deterministic model with a larger network and mixed L1 + MS-SSIM loss |
-| [VSCyto3D](#vscyto3d-and-unext2) | a pretrained checkpoint | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | same network as UNeXt2 with a pretrained start |
+| [VSCyto3D](#vscyto3d-and-unext2) | FCMAE-pretrained encoder | 32 (32 per GPU on 4 GPUs) | ~30 GB | 200 epochs | same network as UNeXt2 with a pretrained start |
 | [UNetViT3D](#unetvit3d) | random init | 1 (4) | ~27 GB | 20 epochs | a transformer baseline |
 | [Pix2Pix3D](#pix2pix3d) | random init | 1 (4 per GPU on 4 GPUs) | ~27 GB | 40 epochs | realistic texture with deterministic output; two networks to monitor |
 | [CELL-Diff](#cell-diff) | random init | 1 (4 per GPU on 4 GPUs) | ~31 GB | 20 epochs | realistic texture, stochastic output |
@@ -161,16 +161,19 @@ target uses median/IQR normalization, unlike FNet3D. About 30 GB of GPU
 memory. They differ only in the starting weights:
 
 - **UNeXt2:** random init, the block as written.
-- **VSCyto3D:** the paper initialized the encoder from an FCMAE-pretrained
-  checkpoint that is not public. Two public starts work:
-  - continue from the released DynaCell `vscyto3d` checkpoint of the target
-    organelle: set `ckpt_path` to it (full network; this is
-    [fine-tuning](#fine-tuning));
-  - initialize only the encoder from the public VSCyto3D model
-    (`https://public.czbiohub.org/comp.micro/viscy/VS_models/VSCyto3D/epoch=83-step=14532-loss=0.492.ckpt`,
-    0.42 GB): set `ckpt_path` to it and `encoder_only: true`. Its encoder
-    differs from the paper's starting point, so the result is not a
-    reproduction.
+- **VSCyto3D:** the encoder starts from the FCMAE-pretrained weights of the
+  Cytoland paper, the same weights the released DynaCell `vscyto3d`
+  checkpoints started from, and the decoder from random init. Download
+  them from Hugging Face (0.12 GB):
+
+  ```sh
+  hf download biohub/VSCyto3D-FCMAE vscyto3d_fcmae_pretrain.ckpt --local-dir checkpoints
+  ```
+
+  and set `ckpt_path` to the file and `encoder_only: true` (option A in the
+  block). To continue from a released DynaCell `vscyto3d` checkpoint of the
+  target organelle instead, set `ckpt_path` to it without `encoder_only`
+  (option B; this is [fine-tuning](#fine-tuning)).
 
 ```yaml
 seed_everything: 42
@@ -226,11 +229,11 @@ model:
     log_batches_per_epoch: 8
     log_samples_per_batch: 1
     example_input_yx_shape: [256, 256]
-    # VSCyto3D, option A: start from the released DynaCell vscyto3d checkpoint
-    # ckpt_path: checkpoints/a549_er_vscyto3d.ckpt
-    # VSCyto3D, option B: encoder only, from the public VSCyto3D checkpoint
-    # ckpt_path: checkpoints/vscyto3d_public.ckpt
+    # VSCyto3D, option A (paper recipe): encoder from the FCMAE pretrain
+    # ckpt_path: checkpoints/vscyto3d_fcmae_pretrain.ckpt
     # encoder_only: true
+    # VSCyto3D, option B: continue from a released DynaCell vscyto3d checkpoint
+    # ckpt_path: checkpoints/a549_er_vscyto3d.ckpt
 data:
   class_path: viscy_data.hcs.HCSDataModule
   init_args:
