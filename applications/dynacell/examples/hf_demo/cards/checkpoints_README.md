@@ -47,7 +47,7 @@ The checkpoint inventory below identifies the artifacts available here.
 | Capability | Models in this repository | Checkpoints |
 | --- | --- | --- |
 | Embed | DynaCLR-2D-MIP-BagOfChannels | One shared encoder for organelle-remodeling analysis |
-| Stain | CELL-Diff, FNet3D, VSCyto3D | Four organelle targets per architecture; 12 checkpoints |
+| Stain | CELL-Diff, FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D | Full DynaCell v1 release: 68 checkpoints across three training sets and four organelles; plus 12 A549 demo copies used by the Space |
 
 [VisCy](https://github.com/Biohub/VisCy) provides the model implementations and analysis workflows.
 The [DynaCell evaluation suite project page](https://biohub.github.io/dynacell/) describes the virtual-staining benchmark.
@@ -73,18 +73,21 @@ Downstream control normalization, UMAP, MMD, and classification require separate
 
 ## Virtual-staining models
 
-Three architectures each provide four organelle checkpoints.
+The DynaCell v1 release covers six architectures. Folder names are the `{model}` values used in the file layout below.
 
-| Model | Architecture | Inference |
+| Model (`{model}`) | Architecture | Inference |
 | --- | --- | --- |
-| **CELL-Diff** | Flow-matching diffusion, `dynacell.engine.DynacellFlowMatching` | Iterative ODE generation |
-| **FNet3D** | 3D U-Net, `DynacellUNet` with `FNet3D` | Deterministic regression |
-| **VSCyto3D** | FCMAE-pretrained 3D U-Net, `DynacellUNet` with `fcmae` | Deterministic regression |
+| **CELL-Diff** (`celldiff`) | Flow-matching diffusion, `dynacell.engine.DynacellFlowMatching` | Iterative ODE generation |
+| **FNet3D** (`fnet3d`) | 3D U-Net, `DynacellUNet` with `FNet3D` | Deterministic regression |
+| **VSCyto3D** (`vscyto3d`) | FCMAE-pretrained 3D U-Net, `DynacellUNet` with `fcmae` | Deterministic regression |
+| **UNeXt2** (`unext2`) | The VSCyto3D architecture trained from scratch, `DynacellUNet` with `fcmae` | Deterministic regression |
+| **UNetViT3D** (`unetvit3d`) | 3D U-Net with a ViT bottleneck, `DynacellUNet` with `UNetViT3D` | Deterministic regression, sliding window |
+| **Pix2Pix3D** (`pix2pix3d`) | Conditional GAN with a UNetViT3D generator, `dynacell.engine.DynacellGAN` | EMA generator, sliding window |
 
 ## Virtual-staining targets
 
 Each model takes one `Phase3D` input channel with a 512 × 512 XY patch.
-FNet3D uses 32 Z slices; VSCyto3D uses 15; CELL-Diff uses eight.
+FNet3D uses 32 Z slices; VSCyto3D and UNeXt2 use 15; UNetViT3D, Pix2Pix3D and CELL-Diff use eight.
 Each checkpoint predicts one fluorescence target.
 
 | Marker | Target |
@@ -96,21 +99,34 @@ Each checkpoint predicts one fluorescence target.
 
 ## Virtual-staining files
 
-These checkpoints are the A549-trained baselines of the DynaCell evaluation suite, from its v1 release.
-They match the checkpoint bytes under `s3://dynacell/v1/models/a549/{organelle}/{model}/`.
-That release includes `README.md` and `checkpoints.csv` provenance files.
-The S3 organelle names are `membrane`, `nucleus`, `er`, and `mito`.
+This repository mirrors every checkpoint released with the DynaCell evaluation suite: the `models/` tree of the public AWS Open Data release `s3://dynacell/v1/models/`, with the same paths and bytes.
 
-The Hugging Face filenames follow `{model}_{organelle}.ckpt`.
-Model names are `celldiff`, `fnet3d`, and `vscyto3d`.
-Organelle names are `caax`, `h2b`, `sec61b`, and `tomm20`.
+```
+{train_set}/{organelle}/{model}/
+    epoch=<E>-step=<S>[...].ckpt   # one checkpoint per folder
+    config.yaml                    # training configuration (historical HPC paths)
+checkpoints.csv                    # inventory: train_set, organelle, model, arch, pub_filename, size_gb, ...
+```
+
+- `{train_set}`: `ipsc` (hiPSC, Allen Institute), `a549` (A549, Biohub Mantis), or `joint` (both).
+- `{organelle}`: `nucleus`, `membrane`, `er`, `mito`.
+- `{model}`: `celldiff`, `fnet3d`, `vscyto3d`, `unext2`, `unetvit3d`, `pix2pix3d`.
+  UNetViT3D has no A549- or joint-trained nucleus or membrane checkpoint, so the release holds 68 checkpoints.
+- Read exact filenames from `checkpoints.csv` (its `pub_filename` column).
+  Its path columns record internal provenance and are not needed to use the files.
+- The S3 release's `models/README.md` is not mirrored; this card replaces it.
+
+The 12 files at the repository root are byte-identical copies of the A549-trained CELL-Diff, FNet3D and VSCyto3D checkpoints, named for the [DynaCell Space](https://huggingface.co/spaces/biohub/dynacell).
+Their names follow `{model}_{marker}.ckpt`, with markers `caax` (membrane), `h2b` (nucleus), `sec61b` (ER) and `tomm20` (mitochondria).
 
 ## Virtual-staining usage
 
 ```python
 from huggingface_hub import hf_hub_download
 
-checkpoint = hf_hub_download("biohub/dynacell-checkpoints", "vscyto3d_caax.ckpt")
+checkpoint = hf_hub_download(
+    "biohub/dynacell-checkpoints", "a549/membrane/vscyto3d/epoch=121-step=26474.ckpt"
+)
 # Load with dynacell.engine.DynacellUNet (FNet3D, VSCyto3D) or
 # dynacell.engine.DynacellFlowMatching (CELL-Diff) using the VisCy prediction configuration.
 ```
@@ -122,9 +138,9 @@ See the [Embed instructions](dynacell_embed/README.md) for cell feature extracti
 
 ## Virtual-staining training data
 
-The training data come from the A549 dataset (Biohub imaging infectomics dataset): live A549 cells imaged with the Mantis microscope.
+`a549` checkpoints were trained on the A549 dataset (Biohub imaging infectomics dataset): live A549 cells imaged with the Mantis microscope, training split `s3://dynacell/v1/data/biohub-a549/train/`.
+`ipsc` checkpoints were trained on the hiPSC dataset from the Allen Institute for Cell Science, training split `s3://dynacell/v1/data/aics-hipsc/train/`; `joint` checkpoints on both.
 The label-free input is quantitative phase (`Phase3D`) reconstructed from brightfield z-stacks, paired with experimental fluorescence.
-The virtual-staining models use the training split at `s3://dynacell/v1/data/biohub-a549/train/`.
 ER and mitochondrial targets use raw fluorescence without deconvolution.
 
 ## Resources and related studies
