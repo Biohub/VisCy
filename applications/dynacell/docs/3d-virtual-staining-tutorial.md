@@ -1,7 +1,7 @@
-# 3D virtual staining on DynaCell: train, profile, predict and score
+# 3D virtual staining with the DynaCell evaluation suite: train, profile, predict and score
 
-This tutorial is for engineers who want to profile and speed up training of the DynaCell 3D
-virtual-staining models. It covers one loop:
+This tutorial is for engineers who want to profile and speed up training of the 3D
+virtual-staining baselines of the DynaCell evaluation suite. It covers one loop:
 
 1. set up a checkout and pick a model;
 2. launch a 3D fit on one GPU or on 4 GPUs with DDP;
@@ -130,11 +130,11 @@ uv run wandb login                 # or: export WANDB_MODE=offline
 
 ## 3. Data
 
-### 3.1 Download the iPSC data from AWS
+### 3.1 Download the iPSC dataset from AWS
 
 The DynaCell release is a public S3 bucket, `s3://dynacell/v1/`, readable without an AWS account
-(registry entry: <https://registry.opendata.aws/dynacell/>). The iPSC data used here are in
-`data/aics-hipsc/`:
+(registry entry: <https://registry.opendata.aws/dynacell/>). The iPSC dataset (Allen Institute
+WTC-11 hiPSC dataset) used here is in `data/aics-hipsc/`:
 
 | Archive | Training split | Test split | Targets it serves |
 |---|---|---|---|
@@ -155,10 +155,11 @@ aws s3 cp --no-sign-request s3://dynacell/v1/data/aics-hipsc/test/cell.ozx  <dat
   `.../v1/data/aics-hipsc/train/cell.ozx`.
 - **Keep the layout** `<data-dir>/aics-hipsc/{train,test}/<name>.ozx`; §3.2 assumes it.
 - **Browse the rest** with `aws s3 ls --no-sign-request s3://dynacell/v1/`. The bucket README
-  lists every archive. The A549 data (`data/biohub-a549/`, 577 GiB) are not needed here.
-- **Licence.** The iPSC data are a derivative of the Allen Institute hiPSC Single-cell Image
-  Dataset and are redistributed under the Allen Institute Terms of Use, which permit research and
-  noncommercial use (`data/aics-hipsc/README.md` in the bucket). The A549 data are CC-BY-4.0.
+  lists every archive. The A549 dataset (Biohub imaging infectomics
+  dataset; `data/biohub-a549/`, 577 GiB) is not needed here.
+- **Licence.** The iPSC dataset is a derivative of the Allen Institute hiPSC Single-cell Image
+  Dataset and is redistributed under the Allen Institute Terms of Use, which permit research and
+  noncommercial use (`data/aics-hipsc/README.md` in the bucket). The A549 dataset is CC-BY-4.0.
 
 **What an `.ozx` file is.** It is a single-file OME-Zarr: a zip archive, stored without
 compression, that holds the Zarr v3 store. The code opens it in place through iohub, so there
@@ -582,7 +583,7 @@ the path a step takes, with the place to look for each stage:
 ## 7. Predict full 3D volumes of the iPSC test set
 
 The test split of §3.1 (`test/cell.ozx`) holds the 100 held-out iPSC FOVs, each
-`(1, 4, 40, 512, 512)`. The committed leaves also predict *DynaCell-lite*, a 50-FOV subset that
+`(1, 4, 40, 512, 512)`. The committed leaves also predict the *lite test split*, a 50-FOV subset that
 the lab uses for fast comparisons, but its stores are not in the public release; use the full
 test set.
 
@@ -785,9 +786,9 @@ uv run --frozen --package dynacell --extra eval --extra eval_gpu dynacell evalua
 
 ## Appendix A: training times and hardware
 
-These are the fits behind the published DynaCell 3D models, surveyed on 2026-11-23. The survey
-covers 79 trained fits: 35 iPSC (nucleus, membrane, ER, mitochondria), 22 A549 and 22 joint
-iPSC + A549.
+These are the fits behind the published 3D baselines of the DynaCell evaluation suite, surveyed
+on 2026-11-23. The survey covers 79 trained fits: 35 iPSC (nucleus, membrane, ER,
+mitochondria), 22 A549 and 22 joint iPSC + A549.
 
 ### A.1 How the numbers were obtained
 

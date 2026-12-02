@@ -1,10 +1,10 @@
-# 2D virtual staining on DynaCell: plug in a new source channel, train, predict and score
+# 2D virtual staining with the DynaCell evaluation suite: plug in a new source channel, train, predict and score
 
-This tutorial walks through one loop of the 2D DynaCell workflow on the HPC:
+This tutorial walks through one loop of the 2D workflow of the DynaCell evaluation suite on the HPC:
 
 1. add a new label-free channel (for example, a waveorder phase reconstruction from brightfield) to the train and test data;
 2. train the 2D FNet baseline on it;
-3. predict on the DynaCell-lite test set;
+3. predict on the lite test split;
 4. score the predictions with the fast metric tier.
 
 Every command below was run once on an A40 node on 2026-11-17, unless it is marked **(not run)**. They were run as `uv run --no-sync ...` in an already-synced checkout; the `uv run` forms shown are the documented equivalents.
@@ -206,7 +206,7 @@ uv run python applications/dynacell/tools/submit_benchmark_job.py $LEAF --resume
 - **Is it done?** A fit is done when its last checkpoint reaches `max_steps` (20k). wandb's `finished` state alone also appears for killed runs.
 - **Throughput:** the resolved config runs the training job at the speeds in §0. The baseline fits were submitted this way; submitting a variant this way is **(not run)**.
 
-## 4. Predict on DynaCell-lite
+## 4. Predict on the lite test split
 
 ### 4.1 Variant predict configs
 
@@ -352,7 +352,7 @@ The command was run with `uv run --no-sync` in an already-synced environment. Th
 
 ## 7. A new dataset or a new target channel (not run end to end)
 
-The steps above reuse the DynaCell test sets, whose plane files, lite subsets and ground-truth caches already exist. For a dataset of your own:
+The steps above reuse the test sets of the DynaCell evaluation suite, whose plane files, lite subsets and ground-truth caches already exist. For a dataset of your own:
 
 - **Training** needs no manifest. Point a variant config's `data_path`, `source_channel` and `target_channel` at your store, re-key the three channel lists as in §3.1, and run `viscy preprocess` for both channels. A 3D store needs a 5-plane slab from `extract_focus_slab_store.py` (pass `--pixel-size`); a store that is already single-plane (Z=1) should work directly, since the 2D configs read one plane per sample (not run).
 - **Predict** on a 3D test store needs a plane file. `dynacell precompute-gt ... build.focus_planes=<file>` writes one and needs a ground-truth nucleus channel. Here it was run through a registered dataset (`+benchmark.dataset_ref...`); registering yours means a manifest under `DYNACELL_MANIFEST_ROOTS`, and passing `io.gt_path` directly instead is untested. Without a plane file, set `predict_z_planes: null` to predict every plane (slower, but the eval accepts it).
