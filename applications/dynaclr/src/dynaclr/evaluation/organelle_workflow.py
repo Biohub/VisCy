@@ -438,8 +438,42 @@ def analyze(data, m, output, *, plot_only=False):
         )
     )
     witness_table.to_parquet(output / "mmd_witness_scores.parquet", index=False)
+    comparison_keys = ["marker", "experiment", "control_group", "treatment"]
+    for key, comparison in witness_table.groupby(comparison_keys, observed=True):
+        fig, ax = plt.subplots(layout="constrained")
+        times = np.sort(comparison.hpi.unique())
+        spacing = np.min(np.diff(times)) if len(times) > 1 else 1.0
+        jitter = np.random.default_rng(settings["seed"])
+        for label, offset, color in [(control, -0.14, "#276681"), (key[-1], 0.14, "#ae5437")]:
+            condition = comparison[comparison.perturbation.eq(label)]
+            positions = condition.hpi.to_numpy() + spacing * offset
+            ax.scatter(
+                positions + spacing * jitter.uniform(-0.08, 0.08, len(condition)),
+                condition.witness_score,
+                s=12,
+                alpha=0.65,
+                color=color,
+                label=label,
+                rasterized=True,
+            )
+            medians = condition.groupby("hpi").witness_score.median()
+            centers = medians.index.to_numpy() + spacing * offset
+            ax.hlines(medians, centers - spacing * 0.08, centers + spacing * 0.08, colors="black")
+        ax.axhline(0, color="gray", lw=0.7)
+        ax.set(
+            xlabel="Hours post perturbation",
+            ylabel="MMD witness score (treated − control)",
+            title=" / ".join(map(str, key)),
+        )
+        if len(times) <= 12:
+            ax.set_xticks(times)
+        ax.legend(title="Experimental condition (well label)")
+        stem = hashlib.sha256(repr(key).encode()).hexdigest()[:12]
+        for ext in ["png", "pdf"]:
+            fig.savefig(output / f"witness_{stem}.{ext}", bbox_inches="tight")
+        plt.close(fig)
     if len(table):
-        for key, group in table[table.status.eq("ok")].groupby(["marker", "experiment", "control_group", "treatment"]):
+        for key, group in table[table.status.eq("ok")].groupby(comparison_keys):
             fig, ax = plt.subplots()
             group = group.sort_values("hpi")
             ax.plot(group.hpi, group.subsample_median)
