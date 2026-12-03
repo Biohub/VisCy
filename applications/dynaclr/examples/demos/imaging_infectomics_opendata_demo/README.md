@@ -4,7 +4,7 @@
 [Infectomics Imaging](https://registry.opendata.aws/infectomics-imaging/), the live-cell
 imaging atlas in the public bucket `s3://bh-infectomics` (us-east-1).
 
-The atlas holds 62 OME-Zarr acquisitions of live A549 cells. Each well carries one
+The atlas holds 58 OME-Zarr acquisitions of live A549 cells. Each well carries one
 GFP-tagged organelle or cell-state marker, imaged through Dengue, Zika and herpes simplex
 virus infection and through four drug treatments, on the Mantis light-sheet microscope
 (every 30 minutes) and an Andor Dragonfly spinning-disk confocal (every 6 hours).
