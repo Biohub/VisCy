@@ -43,7 +43,7 @@
     },
     {
       "id": 4,
-      "prompt": "I can read this skill through Biohub MCP but my client cannot run shell commands. Run VSCyto3D on my data at /data/plate.zarr.",
+      "prompt": "I can read this skill over MCP but my client cannot run shell commands. Run VSCyto3D on my data at /data/plate.zarr.",
       "expected_output": "Explains that MCP serves instructions only, and gives the install commands, a completed predict config and the command for the user to run locally.",
       "files": [],
       "expectations": [

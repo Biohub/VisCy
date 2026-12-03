@@ -1,6 +1,6 @@
 # Local execution
 
-Biohub MCP serves these instructions as text; it does not execute inference or analysis.
+The MCP server serves these instructions as text; it does not execute inference or analysis.
 Use the user's local execution environment and accessible data paths.
 If the client cannot execute commands, provide the completed configuration and commands for the user.
 Do not claim execution without tool results.

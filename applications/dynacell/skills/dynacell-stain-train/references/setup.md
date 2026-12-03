@@ -1,6 +1,6 @@
 # Local execution
 
-Biohub MCP serves these instructions as text; it does not run inference,
+The MCP server serves these instructions as text; it does not run inference,
 training or evaluation. Every command runs in the user's own environment, on
 data paths the user can reach. If the client cannot run commands, give the user
 the completed configuration and commands to run themselves. Never claim a run

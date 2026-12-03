@@ -30,9 +30,9 @@ Explain briefly:
   SSIM and variants).
 - **Mask metrics** segment both and compare the organelle masks (Dice, IoU);
   for nucleus and membrane also per-object accuracy (instance AP).
-- Not available in this version: feature and realism metrics (CellProfiler,
-  DINOv3, DynaCLR and CellDINO embedding distances, KID/FID). They need
-  reference data and checkpoints that are not public yet.
+- With `compute_feature_metrics=false` the run skips feature and realism
+  metrics (CellProfiler, DINOv3, DynaCLR and CellDINO embedding distances,
+  KID/FID); this skill does not compute them.
 - The ground truth must be real fluorescence of the same cells, never the
   model's input or another prediction.
 
@@ -94,7 +94,7 @@ and walk through the table.
 
 - Always pass `compute_feature_metrics=false`.
 - Do not use `leaf=`, `target=` or `predict_set=` config groups or
-  `benchmark.dataset_ref`; they resolve Biohub-internal dataset manifests.
+  `benchmark.dataset_ref`; they resolve benchmark dataset manifests; pass explicit paths instead.
 - Always pass `pixel_metrics.spacing`.
 - Never evaluate a model on data it was trained on. For DynaCell checkpoints use
   only `test/` archives.

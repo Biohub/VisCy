@@ -146,6 +146,6 @@ and any subset.
   in [configs](references/configs.md); a mismatched normalization still writes
   a store, with worse predictions.
 - Do not use the released `config.yaml` as a predict config; it is a training
-  config with internal paths.
+  config.
 - Each run needs a new `output_store`; never point it at the input.
 - Never run `viscy preprocess` on a `.ozx` archive or on shared read-only data.

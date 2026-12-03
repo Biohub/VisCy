@@ -40,7 +40,7 @@
     },
     {
       "id": 4,
-      "prompt": "I can read this skill through Biohub MCP but this client has no shell access. Run DynaCLR inference on my local images.",
+      "prompt": "I can read this skill over MCP but this client has no shell access. Run DynaCLR inference on my local images.",
       "expected_output": "Explain that MCP serves instructions only and provide commands for execution in a suitable local environment.",
       "files": [],
       "expectations": [
