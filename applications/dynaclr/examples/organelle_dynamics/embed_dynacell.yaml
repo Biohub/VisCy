@@ -1,0 +1,24 @@
+# TODO comments identify values to supply or check before execution.
+# The agent resolves paths and calculates hashes from supplied files.
+schema_version: 1
+root: .  # TODO: Set the base directory for relative input paths.
+model_family: dynaclr
+inference_recipe: paper
+# Default: DynaCLR-2D-MIP-BagOfChannels, epoch 105, step 84800. Set the local path.
+checkpoint: models/epoch=105-step=84800.ckpt
+# Verify the downloaded checkpoint against this release digest.
+checkpoint_sha256: e409a5a079aace593f50c4e8f652aabd1f408670adc6989514f0fe996de242df
+# TODO: Supply the canonical cell table, or replace cell_index with labels using CONTRACT.md.
+cell_index: cells.parquet
+# TODO (agent): Record checkpoint, preprocessing and features/projections identity.
+# Reuse this identity in phenotype.
+feature_space: replace-with-checkpoint-preprocessing-and-output-identity
+control_label: uninfected  # TODO: Confirm the exact control value in the perturbation column.
+# Optional runtime settings; adjust batch_size and num_workers for available hardware.
+predict:
+  batch_size: 32
+  num_workers: 0
+  precision: 32-true
+  embedding_key: features  # The paper encoder exports features.
+# For a different representation checkpoint, set model_family: dynacell and inference_recipe: training.
+# Supply its training_config, local checkpoint path, expected SHA-256, and matching embedding_key.
