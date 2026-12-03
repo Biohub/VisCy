@@ -6,7 +6,7 @@ selects a cohort of already-written embedding zarrs, and launch the Nextflow
 ``eval_from_embeddings`` entry over them. No GPU / no re-prediction — evaluation
 reads the frozen embeddings written by ``predict-triplet`` (or the parquet spine)
 under the canonical tree
-``<dataset>/2-phenotyping/predictions/{model_family}/{run}/{ckpt_name}/{marker}.zarr``.
+``<dataset>/2-phenotyping/predictions/{model_family}/{run}/{ckpt_name}/embeddings/{marker}.zarr``.
 
 Dataset selection is the glob: with no ``--datasets`` every dataset present in
 the tree for the given identity is included (the progressive default); pass
@@ -35,10 +35,9 @@ from pathlib import Path
 
 import click
 
-from dynaclr.evaluation.paths import DATASETS_ROOT, EMBEDDINGS_DIR, PHENOTYPING_DIR, PREDICTIONS_DIR
+from dynaclr.evaluation.paths import APPLICATION_ROOT, DATASETS_ROOT, EMBEDDINGS_DIR, PHENOTYPING_DIR, PREDICTIONS_DIR
 
-# Repo-relative path to the Nextflow router.
-_MAIN_NF = Path("applications/dynaclr/nextflow/main.nf")
+_MAIN_NF = APPLICATION_ROOT / "nextflow/main.nf"
 
 
 def build_embeddings_glob(

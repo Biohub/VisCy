@@ -12,12 +12,12 @@ ROOT = "/base"
 
 def test_glob_all_datasets_all_markers():
     g = submit_eval.build_embeddings_glob(MF, RUN, CKPT, datasets_root=ROOT)
-    assert g == f"/base/*/2-phenotyping/predictions/{MF}/{RUN}/{CKPT}/*.zarr"
+    assert g == f"/base/*/2-phenotyping/predictions/{MF}/{RUN}/{CKPT}/embeddings/*.zarr"
 
 
 def test_glob_one_marker():
     g = submit_eval.build_embeddings_glob(MF, RUN, CKPT, marker="SEC61B", datasets_root=ROOT)
-    assert g.endswith(f"/{CKPT}/SEC61B.zarr")
+    assert g.endswith(f"/{CKPT}/embeddings/SEC61B.zarr")
     assert "/*/2-phenotyping/" in g  # still all datasets
 
 
