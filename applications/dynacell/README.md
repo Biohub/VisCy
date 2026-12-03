@@ -9,6 +9,17 @@ of cell-state dynamics.
 - 🤗 **Demo:** [Interactive virtual-staining Space on Hugging Face](https://huggingface.co/spaces/biohub/dynacell)
 - 📓 **Notebook:** [Get to know the DynaCell dataset](examples/notebooks/get-to-know-dynacell-dataset.ipynb)
 
+## Agent skills
+
+| Installed skill | Terminal command | Task |
+| --- | --- | --- |
+| [`$dynacell-embed`](skills/dynacell-embed/SKILL.md) | `dynacell embed` | Extract raw cell embeddings |
+| [`$dynacell-phenotype`](skills/dynacell-phenotype/SKILL.md) | `dynacell phenotype` | Compare populations with matched controls |
+| [`$dynacell-stain`](skills/dynacell-stain/SKILL.md) | `dynacell predict` | Predict fluorescence from phase images |
+| [`$dynacell-stain-eval`](skills/dynacell-stain-eval/SKILL.md) | `dynacell evaluate` | Compare predicted and measured fluorescence |
+| [`$dynacell-stain-train`](skills/dynacell-stain-train/SKILL.md) | `dynacell fit` | Train or fine-tune a staining model |
+
+
 Virtual staining predicts fluorescence-like images of cell structures from
 label-free microscopy (brightfield, phase contrast), enabling live-cell
 profiling without the phototoxicity and photobleaching of direct fluorescent
@@ -205,6 +216,9 @@ a bare invocation writes **and** submits.
 
 ## Subcommands
 
+- `embed`, `phenotype` — extract cell embeddings and compare populations using controls.
+  See the [profiling start page](../dynaclr/examples/organelle_dynamics/README.md) for configuration and data preparation.
+  Install these commands' dependencies with the `profiler` extra.
 - `fit`, `validate`, `predict` — supported for all architectures. For UNetViT3D
   and CELL-Diff, `yx_patch_size` and `z_window_size` in the data config must
   match the model's `input_spatial_size`.
