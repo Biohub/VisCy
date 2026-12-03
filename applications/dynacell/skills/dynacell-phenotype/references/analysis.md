@@ -140,7 +140,7 @@ Failures omit the completion provenance file.
 
 The `normalize` command separately writes `normalized.zarr`.
 The `plot` command skips MMD.
-The older `infer` and `analyze` commands remain available.
+`python -m dynaclr.evaluation.organelle_workflow` also accepts `infer` and `analyze`, the same stages as `embed` and `phenotype`.
 Refit normalization after changing the input population, controls or raw vectors.
 
 ### Interpreting labels and MMD witness scores
