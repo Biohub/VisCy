@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 
 import pytest
-from assemble_release_checkpoints import main, write_manifest
+from assemble_release_checkpoints import PROVENANCE_COLUMNS, PUBLIC_COLUMNS, main, write_manifest
 
 _PLAN = [
     {
@@ -95,3 +95,57 @@ def test_every_published_row_is_raw_fluorescence(tmp_path, monkeypatch):
     formerly_deconv = [r for r in rows if r["train_set"] in {"a549", "joint"} and r["organelle"] in {"er", "mito"}]
     assert formerly_deconv, "expected A549/Joint ER/Mito rows in the manifest"
     assert {r["provenance"] for r in rows} == {"raw"}
+
+
+def test_public_manifest_carries_no_paths(tmp_path):
+    """checkpoints.csv is published, so it holds release columns and no filesystem paths."""
+    path = tmp_path / "checkpoints.csv"
+    write_manifest(_PLAN, path)
+
+    rows = list(csv.reader(path.read_text().splitlines()))
+    assert tuple(rows[0]) == PUBLIC_COLUMNS
+    assert rows[1][rows[0].index("pub_filename")] == "epoch=19-step=192800.ckpt"
+    assert not [v for row in rows for v in row if "/" in v], rows
+
+
+def test_provenance_manifest_keeps_the_source_paths(tmp_path):
+    """The internal provenance CSV records where each published checkpoint came from."""
+    path = tmp_path / "provenance.csv"
+    write_manifest(_PLAN, path, PROVENANCE_COLUMNS)
+
+    (row,) = csv.DictReader(path.read_text().splitlines())
+    assert row["src_ckpt"] == "/src/checkpoints/epoch=19-step=192800.ckpt"
+    assert row["config_src"] == "/src/config.yaml"
+    assert row["dst_path"].endswith("joint/mito/celldiff/epoch=19-step=192800.ckpt")
+
+
+def test_execute_requires_a_provenance_path(tmp_path, monkeypatch):
+    """--execute must not run without somewhere private to write the provenance."""
+    dest = tmp_path / "release"
+    with pytest.raises(SystemExit):
+        _run(monkeypatch, ["--dest", str(dest), "--execute"])
+    assert not dest.exists()
+
+
+def test_provenance_inside_dest_is_rejected(tmp_path, monkeypatch):
+    """A provenance CSV under --dest would be published with the release."""
+    dest = tmp_path / "release"
+    with pytest.raises(SystemExit):
+        _run(monkeypatch, ["--dest", str(dest), "--provenance", str(dest / "models" / "provenance.csv")])
+    assert not dest.exists()
+
+
+def test_dry_run_writes_the_provenance_when_asked(tmp_path, monkeypatch):
+    """A dry run with --provenance writes both files with their own columns."""
+    manifest = tmp_path / "preview.csv"
+    provenance = tmp_path / "provenance.csv"
+    _run(
+        monkeypatch,
+        ["--dest", str(tmp_path / "release"), "--manifest", str(manifest), "--provenance", str(provenance)],
+    )
+
+    public = list(csv.DictReader(manifest.read_text().splitlines()))
+    internal = list(csv.DictReader(provenance.read_text().splitlines()))
+    assert len(public) == len(internal) > 0
+    assert "src_ckpt" not in public[0]
+    assert "src_ckpt" in internal[0]
