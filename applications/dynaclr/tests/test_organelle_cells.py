@@ -116,6 +116,10 @@ def test_embed_labels_preserves_independent_instances(tmp_path, monkeypatch, fra
             "dynaclr.evaluation.organelle_workflow.subprocess",
             SimpleNamespace(run=predict, check_output=subprocess.check_output),
         )
+        monkeypatch.setattr(
+            "dynaclr.evaluation.organelle_workflow._runtime_provenance",
+            lambda: {"git_revision": None, "dynaclr_version": None},
+        )
     config = _manifest(tmp_path, **overrides)
     monkeypatch.setattr("sys.argv", ["dynacell", "embed", "--config", str(config), "--output", str(output)])
     main()
