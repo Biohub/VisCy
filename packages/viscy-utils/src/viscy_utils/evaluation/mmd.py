@@ -1,16 +1,11 @@
 """Maximum Mean Discrepancy (MMD) with Gaussian RBF kernel and permutation test.
 
-GPU-accelerated via PyTorch: kernel matrices are built on the available device
-(CUDA if present, otherwise CPU). The public API is device-agnostic — inputs and
-outputs are NumPy arrays / Python floats — so callers do not need to manage
-tensors or devices.
+Calculations use CPU by default. Pass a PyTorch device to select another backend.
 """
 
 import numpy as np
 import torch
 from numpy.typing import NDArray
-
-_DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
 def subsample(X: NDArray, max_n: int | None, rng: np.random.Generator) -> NDArray:
@@ -22,24 +17,8 @@ def subsample(X: NDArray, max_n: int | None, rng: np.random.Generator) -> NDArra
 
 
 def _sq_dists(A: torch.Tensor, B: torch.Tensor) -> torch.Tensor:
-    """Pairwise squared Euclidean distances via the (a-b)^2 = a^2 + b^2 - 2ab expansion.
-
-    Parameters
-    ----------
-    A : torch.Tensor
-        Shape (n, d).
-    B : torch.Tensor
-        Shape (m, d).
-
-    Returns
-    -------
-    torch.Tensor
-        Squared distances, shape (n, m). Clamped at 0 to absorb the small
-        negative values the expansion can produce from floating-point error.
-    """
-    A2 = (A * A).sum(1, keepdim=True)
-    B2 = (B * B).sum(1, keepdim=True).T
-    return (A2 + B2 - 2.0 * (A @ B.T)).clamp_min_(0.0)
+    """Compute distances directly to avoid cancellation for inputs with large offsets."""
+    return torch.cdist(A, B, compute_mode="donot_use_mm_for_euclid_dist").square_()
 
 
 def _rbf_kernel(A: torch.Tensor, B: torch.Tensor, bandwidth: float) -> torch.Tensor:
@@ -64,7 +43,7 @@ def _rbf_kernel(A: torch.Tensor, B: torch.Tensor, bandwidth: float) -> torch.Ten
     return torch.exp(-_sq_dists(A, B) / (2.0 * bandwidth))
 
 
-def median_heuristic(X: NDArray, Y: NDArray, subsample: int = 1000) -> float:
+def median_heuristic(X: NDArray, Y: NDArray, subsample: int = 1000, *, device: str | torch.device = "cpu") -> float:
     """Compute Gaussian RBF bandwidth via the median heuristic.
 
     Subsamples jointly from X and Y, computes all pairwise squared Euclidean
@@ -86,19 +65,20 @@ def median_heuristic(X: NDArray, Y: NDArray, subsample: int = 1000) -> float:
         Bandwidth sigma^2 for the Gaussian RBF kernel.
     """
     rng = np.random.default_rng(0)
-    pool = np.concatenate([X, Y], axis=0).astype(np.float32)
+    pool = np.concatenate([X, Y], axis=0).astype(np.float64)
     if len(pool) > subsample:
         idx = rng.choice(len(pool), subsample, replace=False)
         pool = pool[idx]
-    device = _DEVICE
     P = torch.from_numpy(pool).to(device)
     d2 = _sq_dists(P, P)
     n = d2.shape[0]
     mask = torch.triu(torch.ones(n, n, dtype=torch.bool, device=device), diagonal=1)
-    return float(d2[mask].median().item()) + 1e-12
+    return float(np.median(d2[mask].cpu().numpy())) + 1e-12
 
 
-def compute_mmd_unbiased(X: NDArray, Y: NDArray, bandwidth: float | None = None) -> float:
+def compute_mmd_unbiased(
+    X: NDArray, Y: NDArray, bandwidth: float | None = None, *, device: str | torch.device = "cpu"
+) -> float:
     """Compute the unbiased quadratic-time MMD^2 estimator.
 
     MMD^2_u = (1/(n(n-1))) sum_{i!=j} k(x_i, x_j)
@@ -120,10 +100,9 @@ def compute_mmd_unbiased(X: NDArray, Y: NDArray, bandwidth: float | None = None)
         Unbiased MMD^2 estimate.
     """
     if bandwidth is None:
-        bandwidth = median_heuristic(X, Y)
-    device = _DEVICE
-    Xt = torch.from_numpy(np.asarray(X, dtype=np.float32)).to(device)
-    Yt = torch.from_numpy(np.asarray(Y, dtype=np.float32)).to(device)
+        bandwidth = median_heuristic(X, Y, device=device)
+    Xt = torch.from_numpy(np.asarray(X, dtype=np.float64)).to(device)
+    Yt = torch.from_numpy(np.asarray(Y, dtype=np.float64)).to(device)
     n = len(X)
     m = len(Y)
     K_XX = _rbf_kernel(Xt, Xt, bandwidth)
@@ -131,9 +110,7 @@ def compute_mmd_unbiased(X: NDArray, Y: NDArray, bandwidth: float | None = None)
     K_XY = _rbf_kernel(Xt, Yt, bandwidth)
     K_XX.fill_diagonal_(0.0)
     K_YY.fill_diagonal_(0.0)
-    # Reduce in float64 so the estimate is symmetric in (X, Y) to machine
-    # precision despite the float32 kernel.
-    mmd2 = K_XX.double().sum() / (n * (n - 1)) + K_YY.double().sum() / (m * (m - 1)) - 2.0 * K_XY.double().mean()
+    mmd2 = K_XX.sum() / (n * (n - 1)) + K_YY.sum() / (m * (m - 1)) - 2.0 * K_XY.mean()
     return float(mmd2.item())
 
 
@@ -146,10 +123,12 @@ def mmd_permutation_test(
     n_permutations: int = 1000,
     bandwidth: float | None = None,
     seed: int = 42,
+    *,
+    device: str | torch.device = "cpu",
 ) -> tuple[float, float, NDArray]:
     """MMD^2 with vectorized permutation test for significance.
 
-    Builds the pooled RBF kernel matrix K once on the available device, then
+    Builds the pooled RBF kernel matrix K once on the selected device, then
     evaluates the observed split and all permutations in a single batch of
     matrix multiplications — no per-permutation Python loop and no repeated
     distance computations.
@@ -183,21 +162,20 @@ def mmd_permutation_test(
         Null MMD^2 values from permutations, shape (n_permutations,).
     """
     if bandwidth is None:
-        bandwidth = median_heuristic(X, Y)
+        bandwidth = median_heuristic(X, Y, device=device)
     n = len(X)
     m = len(Y)
     N = n + m
-    # The pooled kernel matrix is (N, N) float32 — quadratic in N. Cap N
+    # The pooled kernel matrix is (N, N) float64 — quadratic in N. Cap N
     # explicitly so callers see a clear error rather than an OOM (host or GPU)
-    # when they forget to subsample (50k => 10 GB; 100k => 40 GB).
+    # when they forget to subsample (50k => 20 GB; 100k => 80 GB).
     if N > _MMD_PERM_MAX_N:
         raise ValueError(
-            f"mmd_permutation_test pooled kernel would be ({N}, {N}) float32 "
-            f"≈ {(N * N * 4) / 1e9:.1f} GB. Subsample X and/or Y so that "
+            f"mmd_permutation_test pooled kernel would be ({N}, {N}) float64 "
+            f"≈ {(N * N * 8) / 1e9:.1f} GB. Subsample X and/or Y so that "
             f"len(X) + len(Y) <= {_MMD_PERM_MAX_N}."
         )
-    device = _DEVICE
-    pool = np.concatenate([X, Y], axis=0).astype(np.float32)
+    pool = np.concatenate([X, Y], axis=0).astype(np.float64)
     P = torch.from_numpy(pool).to(device)
     # Compute full pooled kernel matrix once: (N, N)
     K = _rbf_kernel(P, P, bandwidth)
@@ -207,7 +185,7 @@ def mmd_permutation_test(
     # permutations. Every row has exactly n ones, so group sizes are preserved.
     rng = np.random.default_rng(seed)
     perms = np.stack([rng.permutation(N) for _ in range(n_permutations)])  # (P, N)
-    labels = np.zeros((n_permutations + 1, N), dtype=np.float32)
+    labels = np.zeros((n_permutations + 1, N), dtype=np.float64)
     labels[0, :n] = 1.0
     row_idx = np.arange(n_permutations)[:, None]
     labels[1:][row_idx, perms[:, :n]] = 1.0
@@ -235,6 +213,8 @@ def witness_function(
     Y: NDArray,
     bandwidth: float | None = None,
     chunk_size: int = 500,
+    *,
+    device: str | torch.device = "cpu",
 ) -> NDArray:
     """Evaluate the empirical MMD witness function at query points.
 
@@ -271,11 +251,10 @@ def witness_function(
         Witness scores, shape (q,), float64.
     """
     if bandwidth is None:
-        bandwidth = median_heuristic(X, Y)
-    device = _DEVICE
-    Xt = torch.from_numpy(np.asarray(X, dtype=np.float32)).to(device)
-    Yt = torch.from_numpy(np.asarray(Y, dtype=np.float32)).to(device)
-    q = np.asarray(query, dtype=np.float32)
+        bandwidth = median_heuristic(X, Y, device=device)
+    Xt = torch.from_numpy(np.asarray(X, dtype=np.float64)).to(device)
+    Yt = torch.from_numpy(np.asarray(Y, dtype=np.float64)).to(device)
+    q = np.asarray(query, dtype=np.float64)
     scores = np.empty(len(q), dtype=np.float64)
     for start in range(0, len(q), chunk_size):
         sl = slice(start, start + chunk_size)

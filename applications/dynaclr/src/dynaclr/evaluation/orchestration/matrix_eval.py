@@ -25,17 +25,17 @@ import yaml
 from pydantic import BaseModel, Field, model_validator
 
 from dynaclr.evaluation.orchestration.matrix import load_matrix, resolve_checkpoints
+from dynaclr.evaluation.paths import APPLICATION_ROOT, NORMALIZATION_RECIPE
 from dynaclr.evaluation.predict_triplet import plan_predict_runs
 from viscy_data.collection import load_collection
 from viscy_utils.cli_utils import load_config
 from viscy_utils.compose import load_composed_config
 
-_TASK_SBATCH = Path("applications/dynaclr/tools/matrix_eval.sbatch")
-_PREPARE_SBATCH = Path("applications/dynaclr/tools/normalize.sbatch")
+_TASK_SBATCH = APPLICATION_ROOT / "tools/matrix_eval.sbatch"
+_PREPARE_SBATCH = APPLICATION_ROOT / "tools/normalize.sbatch"
 _SUCCESS_FILE = "_SUCCESS.json"
 _RAW_EMBEDDING_KEY = "X"
 _DEFAULT_PREPARED_KEY = "X_normalized_pca80"
-_DEFAULT_RECIPE = "applications/dynaclr/configs/evaluation/recipes/witness_gmm_pooled_joint_pca80.yaml"
 
 
 class SlurmResources(BaseModel):
@@ -70,7 +70,7 @@ class RepresentationPreparation(BaseModel):
     """Evaluation Step 0: persist control-MAD, then fit pooled marker PCA."""
 
     enabled: bool = True
-    recipe: str = _DEFAULT_RECIPE
+    recipe: str = str(NORMALIZATION_RECIPE)
     resources: SlurmResources = Field(default_factory=lambda: SlurmResources(cpus=8, memory="128G", time="1-00:00:00"))
 
 

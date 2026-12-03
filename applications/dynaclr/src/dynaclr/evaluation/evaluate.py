@@ -547,7 +547,12 @@ def prepare_configs(config: Path, embeddings_glob: str | None = None) -> None:
     raw = load_config(config)
     eval_cfg = EvaluationConfig(**raw)
 
-    training_cfg = _load_training_config(eval_cfg.training_config)
+    training_path = Path(eval_cfg.training_config)
+    if not training_path.is_absolute():
+        sibling = config.resolve().parent / training_path
+        if sibling.is_file():
+            training_path = sibling
+    training_cfg = _load_training_config(str(training_path))
     # In the matrix eval_from_embeddings flow the same static eval config runs
     # over every model row, so the YAML's output_dir would collide across models.
     # Derive it per-model from the embeddings glob instead: the canonical

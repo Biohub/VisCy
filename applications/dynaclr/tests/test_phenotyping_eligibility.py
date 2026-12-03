@@ -205,12 +205,10 @@ def test_new_store_subsets_raw_slots_and_removes_fitted_representations(obs, eli
     path, output = tmp_path / f"source{suffix}", tmp_path / f"filtered{suffix}"
     parquet = tmp_path / "eligibility.parquet"
     eligibility.to_parquet(parquet)
-    # Object strings avoid the pandas 3 / AnnData 0.12 Arrow string limitation.
     obs = obs.copy()
-    obs["fov_name"] = obs["fov_name"].astype(object)
-    obs.index = pd.Index(["a", "b", "c", "d"], dtype=object)
+    obs.index = pd.Index(["a", "b", "c", "d"])
     values = np.arange(12, dtype=np.float32).reshape(4, 3)
-    source = ad.AnnData(X=values, obs=obs, var=pd.DataFrame(index=pd.Index(["x", "y", "z"], dtype=object)))
+    source = ad.AnnData(X=values, obs=obs, var=pd.DataFrame(index=pd.Index(["x", "y", "z"])))
     source.obsm["X_backbone"] = values.copy()
     source.obsm["X_projections"] = values[:, :2].copy()
     source.obsm["X_normalized_pca80"] = values[:, :2].copy()

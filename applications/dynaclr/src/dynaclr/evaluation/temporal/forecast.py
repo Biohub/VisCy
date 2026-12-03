@@ -34,7 +34,6 @@ from dynaclr.evaluation.temporal.config_forecast import (
     load_temporal_forecast_config,
 )
 from dynaclr.evaluation.temporal.model import (
-    BidirectionalRoPETransformer,
     CausalTCN,
 )
 from dynaclr.evaluation.temporal.sequences import build_causal_sequences
@@ -405,20 +404,6 @@ def _make_model(
             out_dim=out_dim,
             dropout=settings.dropout,
         )
-    if name == "rope_transformer":
-        # The entire supplied window is observed history ending at prediction
-        # time. Bidirectional attention within that history cannot see future
-        # observations because no future token is present.
-        return BidirectionalRoPETransformer(
-            in_dim=in_dim,
-            d_model=settings.rope_d_model,
-            n_heads=settings.rope_heads,
-            num_layers=settings.rope_layers,
-            feedforward_multiplier=settings.rope_ff_multiplier,
-            dropout=settings.dropout,
-            out_dim=out_dim,
-            readout_index=-1,
-        )
     raise ValueError(f"Unknown temporal model: {name}")
 
 
@@ -698,10 +683,6 @@ def run_temporal_forecast(
         ),
         "probability_contract": (
             "out-of-fold sigmoid risk for event onset within the named horizon; not post-hoc calibrated"
-        ),
-        "rope_contract": (
-            "bidirectional RoPE attention only within the supplied "
-            "history window; the window contains no future observations"
         ),
     }
     (output / "run_info.json").write_text(json.dumps(run_info, indent=2) + "\n")

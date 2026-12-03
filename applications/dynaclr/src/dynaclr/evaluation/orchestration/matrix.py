@@ -44,15 +44,12 @@ import click
 import yaml
 
 from dynaclr.evaluation.orchestration.predict_batch import SOURCE_DATASETS_ROOT, check_ai_ready
-from dynaclr.evaluation.paths import DATASETS_ROOT
+from dynaclr.evaluation.paths import APPLICATION_ROOT, DATASETS_ROOT, NORMALIZATION_RECIPE
 
 # Wrapper sbatch scripts the launcher submits for the downstream links.
-_PREDICT_SBATCH = Path("applications/dynaclr/tools/predict.sbatch")
-_NORMALIZE_SBATCH = Path("applications/dynaclr/tools/normalize.sbatch")
-_EVAL_SBATCH = Path("applications/dynaclr/tools/eval.sbatch")
-_DEFAULT_NORMALIZATION_RECIPE = Path(
-    "applications/dynaclr/configs/evaluation/recipes/witness_gmm_pooled_joint_pca80.yaml"
-)
+_PREDICT_SBATCH = APPLICATION_ROOT / "tools/predict.sbatch"
+_NORMALIZE_SBATCH = APPLICATION_ROOT / "tools/normalize.sbatch"
+_EVAL_SBATCH = APPLICATION_ROOT / "tools/eval.sbatch"
 
 _ALL_STAGES = ("phenotype", "train", "predict", "normalize", "eval")
 
@@ -508,7 +505,7 @@ def build_normalize_cmd(model: dict, ckpt_name: str) -> list[str]:
     """The pooled control-MAD/PCA80 export job for one checkpoint."""
     markers = ",".join(model["markers"]) if model.get("markers") else ""
     collection = model.get("_normalization_collection", model["collection"])
-    recipe = model.get("normalization_recipe", _DEFAULT_NORMALIZATION_RECIPE)
+    recipe = model.get("normalization_recipe", NORMALIZATION_RECIPE)
     return [
         "sbatch",
         str(_NORMALIZE_SBATCH),

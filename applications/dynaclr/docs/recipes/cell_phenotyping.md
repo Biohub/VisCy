@@ -209,8 +209,6 @@ Refit control normalization, PCA, UMAP, and witness analyses on the selected
 cohort. The pilot does not activate any exclusion threshold or change patch
 sizes.
 
-## Research history
+## Pilot review
 
-The PLAN and exploration live in
-`/home/eduardo.hirata/repos/ed-planning/projects/dynaclr/segmentation/cellpose-dino-dynacell/`.
 The April 10 pilot must be reviewed before collection-wide execution.

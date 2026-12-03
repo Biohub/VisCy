@@ -12,10 +12,11 @@ from dynaclr.evaluation.mmd.export_representation import (
     export_pooled_representation,
     load_pooled_representation_config,
 )
+from dynaclr.evaluation.paths import NORMALIZATION_RECIPE
 from dynaclr.evaluation.predict_triplet import plan_predict_runs
 from viscy_data.collection import load_collection
 
-DEFAULT_RECIPE = Path("applications/dynaclr/configs/evaluation/recipes/witness_gmm_pooled_joint_pca80.yaml")
+DEFAULT_RECIPE = NORMALIZATION_RECIPE
 DEFAULT_IMPLEMENTATION_ROOT = Path(
     "/hpc/projects/intracellular_dashboard/organelle_dynamics/infectomics-to-ops/implementation"
 )

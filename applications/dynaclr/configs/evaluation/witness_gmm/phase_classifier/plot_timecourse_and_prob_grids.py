@@ -23,7 +23,7 @@ P(remodel) and crop coords BOTH come from the canonical-tree embeddings (row ord
 between trees); crops come from DATA_ZARR keyed by obs (fov_name, t, y, x).
 
 Run:
-    /hpc/mydata/eduardo.hirata/repos/viscy/.venv/bin/python plot_timecourse_and_prob_grids.py
+    python plot_timecourse_and_prob_grids.py
 """
 
 from pathlib import Path
@@ -85,10 +85,7 @@ DATA_ZARR = Path(
 )
 
 # Soorya's reference timecourse (her plate) — overlaid as a faint band for context.
-SOORYA_CSV = Path(
-    "/hpc/mydata/soorya.pradeep/scratch/label-free_classifier"
-    "/witness_score_testing/sec61b_timelapse_zikv/timecourse_metrics.csv"
-)
+SOORYA_CSV = Path("reference/timecourse_metrics.csv")
 
 SEED = 42
 TRAIN_SIZE = 0.8

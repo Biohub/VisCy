@@ -32,7 +32,7 @@ module load nextflow/24.10.5
 nextflow run applications/dynaclr/nextflow/main.nf \
   -entry evaluation \
   --eval_config applications/dynaclr/configs/evaluation/<config>.yaml \
-  --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+  --workspace_dir "$PWD" \
   -resume
 ```
 
@@ -62,7 +62,7 @@ nextflow run applications/dynaclr/nextflow/main.nf \
   -entry eval_from_embeddings \
   --eval_config applications/dynaclr/configs/evaluation/<config>.yaml \
   --embeddings_glob '<datasets-root>/*/2-phenotyping/predictions/<model>/<run>/<ckpt>/*.zarr' \
-  --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+  --workspace_dir "$PWD" \
   -resume
 ```
 

@@ -1,6 +1,6 @@
 """Fig 6 attempts 25–26: Alex Lin's OPS set classifier, unchanged, on cached TOMM20 embeddings — cycle vs infection.
 
-Applies the pinned ``set_classifier`` package (czbiohub-sf/ops_monorepo@ab11b56, ``train``/``eval``/``score``) to
+Applies the pinned ``set_classifier`` package (revision ab11b56, ``train``/``eval``/``score``) to
 DynaCLR TOMM20 ``obsm/X_normalized_pca80`` (49 PCs) of 2026_07_01 and 2026_04_10. The infection classifier classifies
 bags of onset-lineage cells (TCN onset, optionally verified by the pAL17 sensor) by 2 h pseudotime bin against bystander
 and control-well references, with every pool phase-matched (equal G1/S/G2); the cell-cycle classifier classifies the
@@ -92,7 +92,19 @@ def load_config(path):
         Config with its own path under ``config_path``.
     """
     cfg = yaml.safe_load(Path(path).read_text())
-    cfg["config_path"] = str(Path(path).resolve())
+    config_file = Path(path).resolve()
+    cfg["config_path"] = str(config_file)
+    for key in (
+        "fig_root",
+        "labels",
+        "attempt13_manifest",
+        "crop_helpers",
+        "pinned_root",
+        "hydra_config_dir",
+        "fig_dir",
+    ):
+        cfg[key] = str((config_file.parent / cfg[key]).resolve())
+    cfg["run"]["log_dir"] = str((config_file.parent / cfg["run"]["log_dir"]).resolve())
     return cfg
 
 
@@ -3184,7 +3196,7 @@ def write_readme(cfg, ctx):
     lines = [
         f"# Attempt {cfg['attempt']} — OPS set classifier (unchanged) on TOMM20 embeddings: cell cycle vs infection",
         "",
-        "Alex Lin's set classifier (`czbiohub-sf/ops_monorepo@ab11b56`, "
+        "Alex Lin's set classifier (`revision ab11b56`, "
         "`ops_model/src/ops_model/models/interpretability/classifier/`, run unchanged as `python -m "
         "set_classifier.{train,eval,score}`) on cached DynaCLR TOMM20 `obsm/X_normalized_pca80` (49 PCs, control-MAD "
         "normalized per experiment × HPI, PCA checksum `c81187f1…`) of 2026_07_01 and 2026_04_10.",
@@ -3749,7 +3761,6 @@ def report(cfg):
             test=dict(path=str(test_path), sha256=sha(test_path)),
             crop_helpers={p.name: sha(p) for p in code[6:]},
             pinned=dict(
-                repo="czbiohub-sf/ops_monorepo",
                 commit="ab11b56d70e09356847898b12e85d8c594e56f74",
                 root=cfg["pinned_root"],
                 sha256=pinned,

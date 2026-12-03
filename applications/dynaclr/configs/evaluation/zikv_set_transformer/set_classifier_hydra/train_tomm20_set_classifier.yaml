@@ -1,4 +1,4 @@
-# Attempt 25 train config for the pinned OPS set classifier (czbiohub-sf/ops_monorepo@ab11b56, unchanged).
+# Attempt 25 train config for the pinned OPS set classifier (revision ab11b56, unchanged).
 # Values copy configs/train_set_classifier_phase_1K.yaml. Data come from attempt-25 dumps (load_train_dir /
 # load_val_dir), so the parquet, z-standardization and dump_* keys do not apply. Changed: num_workers 0 (the
 # shared GPU node is limited to 8 threads), seed 42 kept, and the run-specific keys below are set per run by

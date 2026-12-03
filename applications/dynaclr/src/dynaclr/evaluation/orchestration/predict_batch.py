@@ -441,7 +441,8 @@ def build_predict_cmd(
 )
 @click.option(
     "--workspace-dir",
-    default="/hpc/mydata/eduardo.hirata/repos/viscy",
+    default=lambda: str(Path.cwd()),
+    type=click.Path(resolve_path=True),
     help="uv workspace dir (for the auto-normalize preprocess call).",
 )
 def main(

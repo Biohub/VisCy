@@ -10,11 +10,11 @@ import these functions so the convention is defined in exactly one place.
 Convention
 ----------
     {datasets_root}/{dataset}/2-phenotyping/predictions/
-        {model_family}/{run}/{ckpt_name}/{marker}.zarr
+        {model_family}/{run}/{ckpt_name}/embeddings/{marker}.zarr
 
 The dataset is encoded in the *path*, so the filename is just ``{marker}.zarr``;
 multiple markers of one physical dataset co-locate in the same
-``{model_family}/{run}/{ckpt_name}/`` directory. "Everything computed for this
+``{model_family}/{run}/{ckpt_name}/embeddings/`` directory. "Everything computed for this
 dataset" is its ``2-phenotyping/predictions/`` subtree; pooling across datasets
 for one model/run/checkpoint is a single glob (:func:`iter_embeddings`).
 
@@ -27,6 +27,12 @@ environment variable.
 from __future__ import annotations
 
 from pathlib import Path
+
+# Launchers and recipes live in the application checkout, outside the Python package.
+APPLICATION_ROOT = Path("applications/dynaclr").resolve()
+if not APPLICATION_ROOT.is_dir():
+    APPLICATION_ROOT = Path(__file__).resolve().parents[3]
+NORMALIZATION_RECIPE = APPLICATION_ROOT / "configs/evaluation/recipes/witness_gmm_pooled_joint_pca80.yaml"
 
 #: Canonical base for AI-ready datasets and their phenotyping artifacts.
 DATASETS_ROOT = Path("/hpc/projects/intracellular_dashboard/organelle_dynamics")

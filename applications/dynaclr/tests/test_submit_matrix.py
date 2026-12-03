@@ -177,7 +177,7 @@ def test_matrix_forwards_predict_time_as_sbatch_override():
     assert predict_cmd[:3] == [
         "sbatch",
         "--time=3-00:00:00",
-        "applications/dynaclr/tools/predict.sbatch",
+        str(Path(__file__).resolve().parents[1] / "tools/predict.sbatch"),
     ]
 
 

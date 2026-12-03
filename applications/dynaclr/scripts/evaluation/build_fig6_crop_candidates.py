@@ -6,6 +6,7 @@ Phase | pAL | TOMM20 | merge strips at fixed per-dataset contrast. No fitting.
 """
 
 import json
+import os
 import shutil
 from collections import Counter
 from pathlib import Path
@@ -17,12 +18,12 @@ import numpy as np
 import pandas as pd
 import zarr
 from anndata.io import read_elem
-from build_fig6_phase_labels import FIG
-from build_fig6_phase_labels import OUTPUT as ATTEMPT12
 from build_fig6_phase_prototype import BASE, COLORS, DATES, STATES, SUF, sha, write_json
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 
+FIG = Path(os.environ.get("FIGURE_INPUT_DIR", "figure_inputs"))
+ATTEMPT12 = FIG / "12_phase_labels_best_pcna"
 OUTPUT = FIG / "13_crop_candidate_gallery"
 TABLE = ATTEMPT12 / "source_data/observation_predictions.parquet"
 DISPLAY = ATTEMPT12 / "source_data/display_rows.parquet"

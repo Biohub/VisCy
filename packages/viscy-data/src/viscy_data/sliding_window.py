@@ -319,7 +319,7 @@ class SlidingWindowDataset(Dataset):
     def _transform_cached(self, volume: np.ndarray, arr_idx: int, t: int) -> None:
         """Apply the pointwise transforms to a cached ``(1, C, Z, Y, X)`` volume in place."""
         images = {name: torch.from_numpy(volume[:, j]) for j, name in enumerate(self._all_ch_names)}
-        norm_meta = self._resolve_timepoint_norm_meta(self.window_norm_meta[arr_idx], t)
+        norm_meta = _resolve_timepoint_norm_meta(self.window_norm_meta[arr_idx], t)
         if norm_meta is not None:
             images["norm_meta"] = norm_meta
         images = self.transform(images)

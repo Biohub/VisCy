@@ -289,6 +289,16 @@ class TestChannelWells:
         assert phase.wells == [], "Phase3D is valid in all wells — wells must be empty"
         assert sorted(mcherry.wells) == ["B/3", "C/2"], "mCherry only valid in B/3, C/2"
 
+    def test_shared_channel_wells_follow_marker(self):
+        records = [
+            FOVRecord(dataset="plate", well_id=well, channel_names=["GFP"], channel_markers={"GFP": marker})
+            for well, marker in [("A/1", "marker1"), ("A/2", "marker2")]
+        ]
+        collection = build_collection(
+            records, "test", channel_markers={"plate": [("GFP", "marker1"), ("GFP", "marker2")]}
+        )
+        assert [ch.wells for ch in collection.experiments[0].channels] == [["A/1"], ["A/2"]]
+
     def test_wells_empty_when_all_wells_have_marker(self):
         """When all wells share a marker, wells stays empty (no restriction needed)."""
         records = [

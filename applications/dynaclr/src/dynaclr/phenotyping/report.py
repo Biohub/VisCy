@@ -5,6 +5,41 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+GREEN, MAGENTA, WHITE = (0.3, 1.0, 0.45), (1.0, 0.25, 0.85), (1.0, 1.0, 1.0)
+
+
+def mask_overlay(image: np.ndarray, cells: np.ndarray, nuclear_edges: np.ndarray, shared: np.ndarray, dim: float):
+    """Draw cell, shared-cell and tracked-nucleus boundaries over a 1-99 percentile stretched image.
+
+    Parameters
+    ----------
+    image : np.ndarray
+        Native 2D image.
+    cells : np.ndarray
+        Native integer cell labels.
+    nuclear_edges : np.ndarray
+        Dilated tracked nuclear boundary mask.
+    shared : np.ndarray
+        Cell IDs holding at least two nuclear footprints.
+    dim : float
+        Gray-level multiplier after the stretch.
+
+    Returns
+    -------
+    np.ndarray
+        RGB overlay at native resolution.
+    """
+    from scipy.ndimage import binary_dilation
+    from skimage.segmentation import find_boundaries
+
+    low, high = np.percentile(image, (1, 99))
+    gray = dim * np.clip((image - low) / max(float(high - low), 1e-9), 0, 1)
+    rgb = np.repeat(gray[..., None], 3, axis=-1)
+    rgb[binary_dilation(find_boundaries(cells, mode="inner"))] = GREEN
+    rgb[binary_dilation(find_boundaries(np.where(np.isin(cells, shared), cells, 0), mode="inner"))] = MAGENTA
+    rgb[nuclear_edges] = WHITE
+    return rgb
+
 
 def frame_overlay(path, membrane, virtual_nucleus, fluorescence, cells, nuclei, membership, annotations):
     """Render explicit magenta cell and cyan nuclear boundaries with annotated tracks."""

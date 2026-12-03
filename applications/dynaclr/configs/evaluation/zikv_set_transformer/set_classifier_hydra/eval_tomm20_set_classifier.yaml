@@ -1,4 +1,4 @@
-# Attempt 25 eval config for the pinned OPS set classifier eval.py (czbiohub-sf/ops_monorepo@ab11b56, unchanged).
+# Attempt 25 eval config for the pinned OPS set classifier eval.py (revision ab11b56, unchanged).
 # Keys copy configs/eval_set_classifier.yaml. checkpoint_path, val_dump_dir (a held-out test/ dump),
 # output_plot_path, per_class_output_file and n_cells_list are set per run by
 # applications/dynaclr/tools/tomm20_set_classifier.py. Changed: sample_without_replacement true, num_workers 0,

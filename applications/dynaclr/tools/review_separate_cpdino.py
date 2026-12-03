@@ -420,12 +420,6 @@ def main():
         archived.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, archived)
         hashes[str(relative)] = sha256_file(archived)
-    for name in ("PLAN.md", "00_pilot.md"):
-        source = (
-            Path("/home/eduardo.hirata/repos/ed-planning/projects/dynaclr/segmentation/cellpose-dino-dynacell") / name
-        )
-        shutil.copy2(source, provenance / name)
-        hashes[name] = sha256_file(source)
     references = {}
     for name in ("segmentation_cpdino.py", "pipeline_cache.py", "segmentation.py"):
         git_path = f"applications/dynacell/src/dynacell/evaluation/{name}"

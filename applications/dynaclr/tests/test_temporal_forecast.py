@@ -9,7 +9,6 @@ import pytest
 from dynaclr.evaluation.temporal.config_forecast import (
     ForecastEvent,
     TemporalForecastConfig,
-    TemporalModelSettings,
 )
 from dynaclr.evaluation.temporal.forecast import (
     _fit_temporal_model,
@@ -32,15 +31,11 @@ def _config(**updates) -> TemporalForecastConfig:
         "horizons_hours": [1.0],
         "n_folds": 2,
         "models": {
-            "names": ["tcn", "rope_transformer"],
+            "names": ["tcn"],
             "epochs": 1,
             "batch_size": 8,
             "tcn_hidden": 8,
             "tcn_dilations": [1],
-            "rope_d_model": 16,
-            "rope_heads": 2,
-            "rope_layers": 1,
-            "rope_ff_multiplier": 2,
         },
     }
     raw.update(updates)
@@ -56,14 +51,6 @@ def test_config_defaults_to_normalized_pca80() -> None:
 def test_config_rejects_unsorted_or_duplicate_horizons() -> None:
     with pytest.raises(ValueError, match="sorted and unique"):
         _config(horizons_hours=[2.0, 1.0, 2.0])
-
-
-def test_rope_requires_even_head_dimension() -> None:
-    with pytest.raises(ValueError, match="head dimension"):
-        TemporalModelSettings(
-            rope_d_model=12,
-            rope_heads=4,
-        )
 
 
 def test_targets_are_strictly_pre_onset_and_right_censored() -> None:
@@ -136,8 +123,7 @@ def test_fov_folds_are_deterministic_and_keep_groups_together() -> None:
         assert len(np.unique(first[np.asarray(rows)])) == 1
 
 
-@pytest.mark.parametrize("model_name", ["tcn", "rope_transformer"])
-def test_temporal_models_fit_multihead_probabilities(model_name: str) -> None:
+def test_tcn_fits_multihead_probabilities() -> None:
     rng = np.random.default_rng(4)
     sequences = rng.normal(size=(32, 5, 6)).astype(np.float32)
     targets = np.column_stack(
@@ -163,7 +149,7 @@ def test_temporal_models_fit_multihead_probabilities(model_name: str) -> None:
         ]
     )
     fit = _fit_temporal_model(
-        model_name,
+        "tcn",
         sequences,
         targets,
         [np.arange(24), np.arange(4, 28)],
