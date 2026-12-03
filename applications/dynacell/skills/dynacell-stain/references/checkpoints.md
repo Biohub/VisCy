@@ -16,7 +16,7 @@ s3://dynacell/v1/models/checkpoints.csv   # inventory, one row per checkpoint
 - `model`: `fnet3d`, `vscyto3d`, `unext2`, `celldiff`, `unetvit3d`, `pix2pix3d`.
 - Input for every checkpoint: one `Phase3D` channel (quantitative phase).
 
-For the Hugging Face mirror, select the same training set, organelle, model, and filename from its inventory.
+Select the training set, organelle, model, and filename from the [Hugging Face checkpoint inventory](https://huggingface.co/biohub/dynacell-checkpoints/blob/80c63018b38ffe5420e004e717e44b368f15771e/checkpoints.csv).
 Use the exact repository revision and file path when downloading. The S3 instructions below support anonymous access.
 
 Read `checkpoints.csv` for the exact filename: use only its `train_set`,

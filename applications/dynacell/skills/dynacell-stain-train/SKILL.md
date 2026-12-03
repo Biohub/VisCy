@@ -39,6 +39,7 @@ dynacell-train/
 Explain briefly: training learns a mapping from their label-free channel to one
 fluorescence channel from paired volumes. It takes GPU-days. A released
 checkpoint may already be good enough.
+For fine-tuning, select compatible starting weights from the [DynaCell checkpoint inventory](https://huggingface.co/biohub/dynacell-checkpoints/blob/80c63018b38ffe5420e004e717e44b368f15771e/checkpoints.csv) or supply a local checkpoint.
 
 **Ask:** "What organelle, cell type and microscope, and have you tried a
 released checkpoint on your data?"
