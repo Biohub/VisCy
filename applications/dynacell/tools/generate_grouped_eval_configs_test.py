@@ -622,33 +622,18 @@ def test_walk_predictions_excludes_celldiff_r1() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def base_eval_grouped_config():
-    """Compose the eval_grouped primary config the same way Hydra does."""
-    from hydra import compose, initialize_config_dir
+def _compose_grouped_leaf(bucket: str):
+    """Compose a grouped leaf with the same search path as the CLI."""
+    from hydra import compose, initialize_config_module
     from hydra.core.global_hydra import GlobalHydra
 
-    repo_root = Path(__file__).resolve().parents[3]
-    base_dir = repo_root / "applications/dynacell/src/dynacell/evaluation/_configs"
-    feature_extractor_overlay_dir = (
-        repo_root / "applications/dynacell/configs/benchmarks/virtual_staining/_internal/shared/eval"
-    )
-    # Defensive clear: this file lives under tools/, outside the tests/conftest.py
-    # that provides the `clear_global_hydra` fixture, so a Hydra-initializing test
-    # elsewhere in the run can leave the global singleton dirty. initialize_config_dir
-    # raises "GlobalHydra is already initialized" on a dirty singleton — an
-    # intermittent failure here. Clear before init; the with-block clears again on
-    # exit, so this fixture never leaks the singleton onward.
+    from dynacell.__main__ import _inject_external_configs
+
+    argv = _inject_external_configs(["evaluate-grouped", f"leaf=grouped/{bucket}/eval_grouped"])
+    # Tests under tools/ do not inherit the application tests' Hydra reset fixture.
     GlobalHydra.instance().clear()
-    with initialize_config_dir(version_base="1.2", config_dir=str(base_dir)):
-        # Bring in the external feature_extractor groups via searchpath override.
-        cfg = compose(
-            config_name="eval_grouped",
-            overrides=[
-                f"hydra.searchpath=[file://{feature_extractor_overlay_dir}]",
-            ],
-        )
-    return cfg
+    with initialize_config_module(config_module="dynacell.evaluation._configs", version_base="1.2"):
+        return compose(config_name="eval_grouped", overrides=argv[1:])
 
 
 @pytest.mark.slow
@@ -656,7 +641,7 @@ def base_eval_grouped_config():
     not (_LEAF_OUT_ROOT.exists() and any(_LEAF_OUT_ROOT.glob("*/eval_grouped.yaml"))),
     reason=f"grouped leaves not yet generated under {_LEAF_OUT_ROOT}",
 )
-def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
+def test_each_leaf_composes_and_resolves() -> None:
     """Compose each leaf onto the base + run apply_dataset_ref per condition.
 
     Verifies every ``benchmark.dataset_ref`` actually resolves (no silent
@@ -668,6 +653,7 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
     from dynacell.evaluation._ref_hook import apply_dataset_ref
     from dynacell.evaluation.pipeline import (
         _check_grouped_field_invariants,
+        _merge_condition,
         _seg_model_required,
         _snapshot_grouped_fields,
     )
@@ -675,8 +661,7 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
     leaf_paths = sorted(_LEAF_OUT_ROOT.glob("*/eval_grouped.yaml"))
     assert leaf_paths, f"no leaves under {_LEAF_OUT_ROOT}"
     for leaf_path in leaf_paths:
-        leaf = OmegaConf.load(leaf_path)
-        merged_base = OmegaConf.merge(base_eval_grouped_config, leaf)
+        merged_base = _compose_grouped_leaf(leaf_path.parent.name)
         conditions = OmegaConf.to_container(merged_base.conditions, resolve=False) or []
         assert conditions, f"{leaf_path}: empty conditions"
 
@@ -688,13 +673,7 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
         base_seg_required = _seg_model_required(base_for_snapshot)
 
         for idx, cond in enumerate(conditions):
-            # Build a fresh merged config per condition (mirrors driver).
-            merged = OmegaConf.create(OmegaConf.to_container(merged_base, resolve=False))
-            if "conditions" in merged:
-                del merged["conditions"]
-            merged = OmegaConf.merge(merged, OmegaConf.create(cond))
-            if "name" in merged:
-                del merged["name"]
+            merged = _merge_condition(merged_base, cond)
             # Resolve dataset_ref — splices manifest fields.
             apply_dataset_ref(merged)
             # Verify the grouped field invariants.
