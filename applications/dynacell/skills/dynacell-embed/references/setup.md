@@ -27,7 +27,7 @@ If the command or recipe is unavailable, use this tested VisCy snapshot in a sep
 ```bash
 git clone https://github.com/Biohub/VisCy.git viscy-profiler
 cd viscy-profiler
-git checkout --detach 8d33fa12788477eea6a94e4a4eb7352f66cc2bdb
+git checkout --detach 60124ab4f9e873f4c1ec5857172d7c13a82f7817
 uv sync --locked --package dynacell --extra profiler
 source .venv/bin/activate
 dynacell embed --help

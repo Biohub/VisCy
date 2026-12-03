@@ -175,6 +175,16 @@ Record excluded observations explicitly.
 ### Existing embeddings and metadata
 
 For existing embeddings, prepare AnnData Zarr with raw vectors in `X` and aligned metadata in `obs`.
+With pandas 3 and AnnData 0.12.6, convert string columns before writing aligned metadata:
+
+```python
+with pd.option_context("future.infer_string", False):
+    obs = obs.copy()
+    for column in obs.select_dtypes(include="string"):
+        obs[column] = obs[column].astype(object)
+    obs.index = pd.Index(obs.index.to_numpy(dtype=str), dtype=object)
+    ad.AnnData(X=vectors, obs=obs).write_zarr("raw.zarr")
+```
 Preserve the checkpoint and preprocessing identity in `feature_space`.
 Do not treat already normalized vectors as raw embeddings.
 Images and segmentation are unnecessary for this route.

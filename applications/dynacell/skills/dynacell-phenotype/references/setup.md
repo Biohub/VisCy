@@ -6,7 +6,7 @@ If the client cannot execute commands, provide the completed configuration and c
 Do not claim execution without tool results.
 This skill calls no Biohub tools.
 
-Use VisCy runtime commit `0f150119b141c8927a48975b07288f9551a14b45` from `https://github.com/Biohub/VisCy.git`.
+Use VisCy runtime commit `60124ab4f9e873f4c1ec5857172d7c13a82f7817` from `https://github.com/Biohub/VisCy.git`.
 This commit contains the four phenotype plots and per-cell witness export.
 Reuse an existing checkout at that commit when available.
 Otherwise, create a separate checkout without changing the user's current branch:
@@ -14,7 +14,7 @@ Otherwise, create a separate checkout without changing the user's current branch
 ```bash
 git clone https://github.com/Biohub/VisCy.git viscy-profiler
 cd viscy-profiler
-git checkout --detach 0f150119b141c8927a48975b07288f9551a14b45
+git checkout --detach 60124ab4f9e873f4c1ec5857172d7c13a82f7817
 ```
 
 Record the actual checkout commit with the run.
@@ -26,7 +26,7 @@ Run from that checkout's root:
 git rev-parse HEAD
 uv sync --locked --package dynacell --extra profiler
 source .venv/bin/activate
-dynacell --help
+dynacell phenotype --help
 ```
 
 `uv sync` installs software dependencies; it does not supply model checkpoints or experimental data.

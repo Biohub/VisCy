@@ -168,6 +168,7 @@ memory. They differ only in the starting weights:
   block). To continue from a released DynaCell `vscyto3d` checkpoint of the
   target organelle instead, set `ckpt_path` to it without `encoder_only`
   (option B; this is [fine-tuning](#fine-tuning)).
+  Without the FCMAE weights, use option B or train UNeXt2 from random initialization.
 
 ```yaml
 seed_everything: 42
@@ -224,7 +225,7 @@ model:
     log_samples_per_batch: 1
     example_input_yx_shape: [256, 256]
     # VSCyto3D, option A (paper recipe): encoder from the FCMAE pretrain
-    # ckpt_path: checkpoints/pretrained/vscyto3d_fcmae/vscyto3d_fcmae_pretrain.ckpt
+    # ckpt_path: /path/to/user-supplied-fcmae.ckpt
     # encoder_only: true
     # VSCyto3D, option B: continue from a released DynaCell vscyto3d checkpoint
     # ckpt_path: checkpoints/a549_er_vscyto3d.ckpt
