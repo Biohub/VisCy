@@ -314,6 +314,9 @@ The recorded inventory is:
 
 ### Interpreting labels and MMD witness scores
 
+The full phenotype run writes four plot types as PNG and PDF: PCA, UMAP, population MMD², and per-cell MMD witness scores.
+The witness plot shows well conditions at each timepoint. Black bars mark condition medians.
+
 The perturbation legend shows experimental well conditions. Cell annotations and classifier predictions use separate fields and plots.
 The empirical witness is mean Gaussian-kernel similarity to sampled treated cells minus mean similarity to sampled controls.
 It uses the MMD representation, references, and bandwidth from that comparison. Positive values indicate greater treated-reference similarity.

@@ -6,15 +6,15 @@ If the client cannot execute commands, provide the completed configuration and c
 Do not claim execution without tool results.
 This skill calls no Biohub tools.
 
-Use VisCy runtime commit `a49aa55c90fe495faeb7837fcc9734921482425f` from `https://github.com/Biohub/VisCy.git`.
-This commit contains the per-cell MMD witness export.
+Use VisCy runtime commit `0f150119b141c8927a48975b07288f9551a14b45` from `https://github.com/Biohub/VisCy.git`.
+This commit contains the four phenotype plots and per-cell witness export.
 Reuse an existing checkout at that commit when available.
 Otherwise, create a separate checkout without changing the user's current branch:
 
 ```bash
 git clone https://github.com/Biohub/VisCy.git viscy-profiler
 cd viscy-profiler
-git checkout --detach a49aa55c90fe495faeb7837fcc9734921482425f
+git checkout --detach 0f150119b141c8927a48975b07288f9551a14b45
 ```
 
 Record the actual checkout commit with the run.

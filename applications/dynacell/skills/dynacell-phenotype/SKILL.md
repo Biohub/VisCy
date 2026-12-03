@@ -51,4 +51,6 @@ Run the CLI after resolving required inputs and report output paths and validati
 Optional trusted classifiers consume compatible raw embeddings.
 Keep treatment, annotation and prediction fields separate.
 Use `normalize` or `plot` commands when only an intermediate output is needed.
+The full phenotype run writes four plot types as PNG and PDF: PCA, UMAP, population MMD², and per-cell MMD witness scores.
+The witness plot shows well conditions at each timepoint. Black bars mark condition medians.
 Read per-cell MMD witness scores from `mmd_witness_scores.parquet`. Temporal alignment is outside this skill.

@@ -92,6 +92,8 @@ Control-relative embedding normalization belongs to `phenotype`.
 MMD uses PCA features, not UMAP coordinates.
 
 The [verification report](verification/README.md) describes component tests, not complete Figure 6 reproduction.
+The full phenotype run writes four plot types as PNG and PDF: PCA, UMAP, population MMD², and per-cell MMD witness scores.
+The witness plot shows well conditions at each timepoint. Black bars mark condition medians.
 Phenotype writes per-cell MMD witness scores separately from classifier predictions. Temporal alignment remains outside these skills.
 
 ## Biohub MCP contribution
