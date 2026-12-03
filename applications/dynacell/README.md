@@ -24,7 +24,10 @@ Follow the [staining setup](skills/dynacell-stain/references/setup.md) and [chec
 Test one position first. Use its measured fluorescence for [staining evaluation](skills/dynacell-stain-eval/SKILL.md).
 
 For embedding and phenotype analysis, follow the [commands and configuration templates](../dynaclr/examples/organelle_dynamics/README.md).
-Supply the image and cell inputs or start phenotype directly with raw AnnData Zarr.
+The Infectomics release prefix for embedding and phenotype demo data is `s3://bh-infectomics/v1/`.
+List available datasets with `aws s3 ls --no-sign-request s3://bh-infectomics/v1/`.
+An image store requires matching cell inputs and experimental metadata for embedding.
+You can also start phenotype directly with raw AnnData Zarr and matched control metadata.
 The templates require local paths, control assignments, and experimental times.
 A successful full phenotype comparison produces PCA, UMAP, population MMD², and witness plots in PNG and PDF.
 
