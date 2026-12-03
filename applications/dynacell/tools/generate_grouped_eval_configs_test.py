@@ -667,10 +667,9 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
 
     from dynacell.evaluation._ref_hook import apply_dataset_ref
     from dynacell.evaluation.pipeline import (
-        _MODEL_LOADING_FIELDS,
         _check_grouped_field_invariants,
         _seg_model_required,
-        _snapshot_field,
+        _snapshot_grouped_fields,
     )
 
     leaf_paths = sorted(_LEAF_OUT_ROOT.glob("*/eval_grouped.yaml"))
@@ -681,11 +680,11 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
         conditions = OmegaConf.to_container(merged_base.conditions, resolve=False) or []
         assert conditions, f"{leaf_path}: empty conditions"
 
-        # Snapshot the model-loading fields from the conditions-stripped base.
+        # Snapshot the fields shared by all conditions.
         base_for_snapshot = OmegaConf.create(OmegaConf.to_container(merged_base, resolve=False))
         if "conditions" in base_for_snapshot:
             del base_for_snapshot["conditions"]
-        base_snapshot = {field: _snapshot_field(base_for_snapshot, field) for field in _MODEL_LOADING_FIELDS}
+        base_snapshot = _snapshot_grouped_fields(base_for_snapshot)
         base_seg_required = _seg_model_required(base_for_snapshot)
 
         for idx, cond in enumerate(conditions):
@@ -698,7 +697,7 @@ def test_each_leaf_composes_and_resolves(base_eval_grouped_config) -> None:
                 del merged["name"]
             # Resolve dataset_ref — splices manifest fields.
             apply_dataset_ref(merged)
-            # Verify model-loading invariants.
+            # Verify the grouped field invariants.
             _check_grouped_field_invariants(
                 base_snapshot,
                 base_seg_required,
