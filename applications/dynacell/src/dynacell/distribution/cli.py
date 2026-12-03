@@ -42,7 +42,7 @@ def main() -> None:
 
     sample = sub.add_parser(
         "sample",
-        help="Pack a small subset (FOV/T-bounded) for reviewer downloads.",
+        help="Pack a small subset (FOV/T-bounded) for demo downloads.",
     )
     sample.add_argument("dataset")
     sample.add_argument("--output-root", required=True, type=Path)

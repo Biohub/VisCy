@@ -252,13 +252,15 @@ def _a549_static_fields():
         aws_bucket="dynacell",
         aws_prefix="v1",
         rai_data_collection=(
-            "The DynaCell A549 dataset was acquired on the Mantis correlative "
+            "The A549 dataset (Biohub imaging infectomics dataset) was "
+            "acquired on the Mantis correlative "
             "light-sheet fluorescence and label-free microscope at Biohub "
             "San Francisco. A549 human lung adenocarcinoma cells (ATCC CCL-185) "
             "were cultured and imaged under three conditions: mock-infected, "
             "Zika virus-infected, and Dengue virus-infected (both BSL-2). "
             "Each field of view is a paired 3D time-lapse acquisition combining "
-            "label-free transmitted-light channels (multi-angle phase) and a "
+            "a label-free brightfield channel, from which quantitative phase "
+            "is reconstructed, and a "
             "single fluorescence target marker per store (H2B / nucleus, CAAX / "
             "membrane, SEC61B / endoplasmic reticulum, or TOMM20 / mitochondria). "
             "Plates were imaged at native cadences of 10, 30, or 120 minutes "
@@ -286,20 +288,24 @@ def _a549_static_fields():
             "single fluorescence target marker."
         ),
         rai_data_use_cases=(
-            "The dataset is intended for two tasks: (1) virtual staining — "
-            "predicting fluorescent organelle channels from label-free "
-            "transmitted-light volumes; (2) representation learning of "
-            "organelle morphology and dynamics in 3D live cells. Validated use "
-            "cases (paired test set, see accompanying paper): zero-shot and "
-            "fine-tuned virtual staining of nuclear (H2B), membrane (CAAX), "
-            "endoplasmic reticulum (SEC61B), and mitochondrial (TOMM20) "
-            "targets in A549 cells under mock, ZIKV, and DENV conditions, "
-            "evaluated with PCC, SSIM, and FID. Not validated for: clinical "
-            "or diagnostic decision support; automated drug discovery without "
-            "independent wet-lab validation; cross-cell-line, cross-organism, "
-            "or cross-microscope generalization without retraining or "
-            "recalibration; segmentation of structures other than the four "
-            "targets above."
+            "The dataset is intended for benchmarking 3D virtual staining, "
+            "i.e., predicting fluorescence images of four organelle markers "
+            "(H2B / nucleus, CAAX / membrane, SEC61B / endoplasmic reticulum, "
+            "TOMM20 / mitochondria) from label-free phase volumes, evaluated "
+            "for pixel fidelity, segmentation utility, and single-cell "
+            "phenotype similarity. Validated use cases (see accompanying "
+            "paper): training and evaluating regression, adversarial, and "
+            "generative models on A549, iPSC, or both datasets and testing "
+            "them on both cell types, and on A549 under mock, ZIKV, and DENV "
+            "conditions; "
+            "assessing whether predictions preserve infection responses and "
+            "remain consistent over time. Possible but not validated: "
+            "self-supervised representation learning of organelle morphology "
+            "and dynamics. Not validated for: clinical or diagnostic decision "
+            "support; automated drug discovery without independent wet-lab "
+            "validation; cell types, perturbations, or microscopes not "
+            "represented in the dataset; segmentation of structures other "
+            "than the four targets above."
         ),
         rai_data_social_impact=(
             "Positive impact: virtual staining reduces phototoxicity and "
@@ -314,8 +320,8 @@ def _a549_static_fields():
             "faithful proxies for biological ground truth in quantitative "
             "measurements where small intensity errors matter (e.g., kinetic "
             "flux, single-molecule counting). Mitigations: the dataset is "
-            "released as an evaluation benchmark with frozen test splits and "
-            "held-out perturbations; full data limitations and bias "
+            "released as an evaluation benchmark with frozen test splits; "
+            "full data limitations and bias "
             "statements are published alongside the data; benchmark code, "
             "splits, and metric implementations are open-source so claims "
             "can be reproduced and audited."
@@ -365,8 +371,8 @@ def _a549_static_fields():
                 "@type": "prov:Activity",
                 "prov:label": "DynaCell preprocessing",
                 "description": (
-                    "Phase reconstruction from multi-angle transmitted-"
-                    "light volumes via the open-source waveorder "
+                    "Phase reconstruction from brightfield volumes via "
+                    "the open-source waveorder "
                     "pipeline; co-registration of label-free and "
                     "fluorescence channels; per-FOV deskewing and stage-"
                     "position metadata correction; channel-wise "
@@ -426,19 +432,23 @@ def _aics_hipsc_static_fields():
         aws_bucket="dynacell",
         aws_prefix="v1",
         rai_data_collection=(
-            "The DynaCell iPSC subset is reprocessed from the Allen "
+            "The iPSC dataset of the DynaCell evaluation suite is "
+            "reprocessed from the Allen "
             "Institute hiPSC Single-cell Image Dataset (Viana et al., "
             "Nature 2023). The Allen Institute for Cell Science acquired "
             "paired brightfield and 3D confocal fluorescence volumes of "
             "WTC-11 human induced pluripotent stem cells (single donor, "
             "gene-edited line) on a spinning-disk confocal microscope, "
-            "with endogenous fluorescent tags marking organelle-specific "
-            "proteins. DynaCell selects four targets — H2B / nucleus, "
-            "CAAX / cell membrane, SEC61B / endoplasmic reticulum, and "
-            "TOMM20 / mitochondria — and reconstructs the corresponding "
-            "3D phase channel from the brightfield input via the open-"
-            "source waveorder pipeline. 500 FOVs per organelle in the "
-            "training split, 100 in the held-out evaluation split."
+            "with a DNA dye, a cell-membrane dye, and one endogenously "
+            "mEGFP-tagged protein per line. The DynaCell evaluation suite "
+            "uses four targets — "
+            "the DNA dye (Hoechst) for nucleus, the membrane dye (CellMask) "
+            "for cell membrane, SEC61B for endoplasmic reticulum, and TOMM20 "
+            "for mitochondria — and a 3D phase channel reconstructed from the "
+            "brightfield input with the open-source waveorder pipeline. The "
+            "training split has 500 FOVs each for nucleus, "
+            "membrane, and mitochondria and 423 for ER; the held-out "
+            "evaluation split has 100 FOVs per organelle."
         ),
         rai_data_biases=(
             "The dataset covers a single human induced pluripotent stem "
@@ -446,10 +456,10 @@ def _aics_hipsc_static_fields():
             "Institute spinning-disk confocal). Models trained on this "
             "data may not generalize to other iPSC lines, differentiated "
             "cell types, primary cells, organisms, or microscope "
-            "platforms without additional validation. The endogenous-"
-            "tagging strategy targets specific protein loci within each "
-            "organelle and may not capture morphological variation "
-            "visible with alternative markers."
+            "platforms without additional validation. ER and mitochondria are "
+            "marked by single endogenously tagged proteins (SEC61B, TOMM20) "
+            "and nucleus and membrane by dyes (Hoechst, CellMask); other "
+            "markers may reveal different morphological variation."
         ),
         rai_annotations_per_item=(
             "Each FOV provides paired label-free (brightfield + "
@@ -469,7 +479,7 @@ def _aics_hipsc_static_fields():
         rai_data_limitations=(
             "Single iPSC line (WTC-11); organelle morphology may differ "
             "from differentiated cell types or other iPSC lines. The "
-            "DynaCell subset covers 4 of the broader Allen Institute "
+            "iPSC dataset covers 4 of the broader Allen Institute "
             "organelle target set; users wanting additional markers "
             "should consult the original Allen dataset (linked in "
             "prov:wasDerivedFrom). The Phase3D channel is computationally "
@@ -477,23 +487,23 @@ def _aics_hipsc_static_fields():
             "pipeline; reconstruction quality is bounded by that pipeline."
         ),
         rai_data_use_cases=(
-            "The dataset is intended for two tasks: (1) virtual staining "
-            "— predicting fluorescent organelle channels (nucleus, "
-            "membrane, ER, mitochondria) from label-free transmitted-"
-            "light volumes; (2) representation learning of organelle "
-            "morphology in 3D iPSCs. Validated use cases (held-out 100-"
-            "FOV evaluation split, see accompanying paper): zero-shot "
-            "and fine-tuned virtual staining of the four targets above, "
-            "evaluated with PCC, SSIM, and FID; representation learning "
-            "evaluated against organelle classification benchmarks. Not "
-            "validated for: clinical or diagnostic decision support; "
-            "cross-cell-line, cross-organism, or cross-microscope "
-            "generalization without retraining."
+            "The dataset is intended for benchmarking 3D virtual staining of "
+            "the same four organelles (Hoechst / nucleus, CellMask / "
+            "membrane, SEC61B / ER, TOMM20 / mitochondria) from phase volumes "
+            "reconstructed from brightfield, and as a second cell type and "
+            "microscope for testing cross-dataset generalization. Validated "
+            "use cases (see accompanying paper): training and evaluating "
+            "models on iPSC, A549, or both datasets with the held-out test "
+            "split of 100 FOVs per organelle. Possible but not validated: "
+            "self-supervised representation learning of organelle morphology. "
+            "Not validated for: clinical or diagnostic decision support; cell "
+            "types or microscopes not represented in the dataset."
         ),
         rai_data_social_impact=(
             "Positive impact: virtual staining reduces phototoxicity and "
             "photobleaching in long-term live-cell imaging by lowering "
-            "the required fluorescence dose. Coupling DynaCell's iPSC "
+            "the required fluorescence dose. Coupling the DynaCell evaluation "
+            "suite's iPSC "
             "training corpus with the A549 dynamic test set enables "
             "principled evaluation of how well models trained on a "
             "static, paired iPSC dataset generalize to dynamic, "
@@ -518,7 +528,8 @@ def _aics_hipsc_static_fields():
                 "description": (
                     "Original paired imaging dataset of WTC-11 hiPSC "
                     "lines acquired on the Allen Institute spinning-disk "
-                    "confocal microscope; the DynaCell iPSC subset "
+                    "confocal microscope; the iPSC dataset of the DynaCell "
+                    "evaluation suite "
                     "reprocesses 4 of the broader Allen target set with "
                     "phase reconstruction added via the open-source "
                     "waveorder pipeline. Citation: Viana, M.P., Chen, "
@@ -543,8 +554,8 @@ def _aics_hipsc_static_fields():
                     "3D paired brightfield + confocal fluorescence "
                     "acquisition of WTC-11 hiPSC lines on the Allen "
                     "Institute spinning-disk confocal microscope. "
-                    "Endogenous fluorescent tags marked organelle-"
-                    "specific proteins."
+                    "Each FOV includes a DNA dye, a cell-membrane dye, "
+                    "and one endogenously mEGFP-tagged protein."
                 ),
                 "prov:wasAttributedTo": [
                     {
@@ -569,7 +580,9 @@ def _aics_hipsc_static_fields():
                     "via the open-source waveorder pipeline; per-FOV "
                     "channel-wise normalization statistics computed and "
                     "stored as zarr attributes; train/test split frozen "
-                    "at FOV level (500 train, 100 test per organelle)."
+                    "at FOV level (500 training FOVs each for nucleus, "
+                    "membrane, and mitochondria and 423 for ER; 100 test "
+                    "FOVs per organelle)."
                 ),
                 "prov:wasAttributedTo": [
                     {

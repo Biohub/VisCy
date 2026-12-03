@@ -13,12 +13,13 @@ Virtual staining predicts fluorescence-like images of cell structures from
 label-free microscopy (brightfield, phase contrast), enabling live-cell
 profiling without the phototoxicity and photobleaching of direct fluorescent
 labeling. Many models exist for this task, but their performance on volumetric
-time-lapse data remains poorly characterized. DynaCell addresses this gap with
-three linked components:
+time-lapse data remains poorly characterized. The DynaCell evaluation suite
+addresses this gap with three linked components:
 
-- **Data** — a new paired label-free and fluorescence 3D time-lapse dataset of
-  live A549 cells (Mantis light-sheet microscope, 20-hour imaging, 4 organelles,
-  Zika/Dengue perturbations), plus a reprocessed, curated subset of the Allen
+- **Data** — the A549 dataset (Biohub imaging infectomics dataset), a new
+  paired label-free and fluorescence 3D time-lapse dataset of live A549 cells
+  (Mantis light-sheet microscope, 20-hour imaging, 4 organelles, Zika/Dengue
+  perturbations), plus a reprocessed, curated subset of the Allen
   Institute WTC-11 hiPSC dataset for cross-cell-type and cross-microscope
   evaluation.
 - **Baseline models** — four regression baselines, a deterministic 3D Pix2Pix
@@ -29,13 +30,15 @@ three linked components:
   segmentation utility, and single-cell phenotypic similarity.
 
 Across iPSC and A549 training/test domains, an evaluation-only HEK293T ablation,
-4 organelles, and 3 perturbation states, DynaCell exposes trade-offs that
+4 organelles, and 3 perturbation states, results from the evaluation suite
+expose trade-offs that
 single-metric evaluation obscures. Deterministic point predictors preserve
 paired spatial structure, while sampled CELL-Diff better captures
 population-level phenotype distributions.
 
 This directory is the DynaCell application of the [VisCy](../../README.md)
-monorepo. See the paper for the full benchmark description.
+monorepo and holds the code of the DynaCell evaluation suite. See the paper
+for the full description of the evaluation suite.
 
 ## Directory map
 
@@ -56,7 +59,7 @@ must be installed with `uv`. Install uv first if you don't have it
 (`curl -LsSf https://astral.sh/uv/install.sh | sh`), then:
 
 ```bash
-git clone --branch dynacell-models https://github.com/mehta-lab/VisCy.git
+git clone https://github.com/Biohub/VisCy.git
 cd VisCy
 uv venv -p 3.13
 source .venv/bin/activate
@@ -216,11 +219,11 @@ a bare invocation writes **and** submits.
 
 ## Data and code availability
 
-- **Code** — BSD-3-Clause, [github.com/mehta-lab/VisCy](https://github.com/mehta-lab/VisCy/tree/dynacell-models).
-- **Data** — OME-Zarr stores hosted on AWS Open Data. The DynaCell A549 dataset
+- **Code** — BSD-3-Clause, [github.com/Biohub/VisCy](https://github.com/Biohub/VisCy/tree/main/applications/dynacell).
+- **Data** — OME-Zarr stores hosted on AWS Open Data. The A549 dataset
   is released under CC-BY-4.0; the reprocessed iPSC subset under the Allen
   Institute Terms of Use.
-- **Demo** — a small reviewer sample is at
+- **Demo** — a small demo subsample is at
   [dynacell_a549_demo.zip](https://dynacell.s3.us-west-2.amazonaws.com/v1/demo/dynacell_a549_demo.zip).
 - **Trained checkpoints** — one per (training set, organelle, model) for all six
   baselines, at `s3://dynacell/v1/models/`. The
@@ -231,7 +234,8 @@ a bare invocation writes **and** submits.
 
 ## Citation
 
-If you use DynaCell (code, data, or trained checkpoints), please cite
+If you use the DynaCell evaluation suite (code, data, or trained checkpoints),
+please cite
 ([CITATION.cff](CITATION.cff)):
 
 ```bibtex

@@ -7,14 +7,15 @@ tags:
   - microscopy
   - virtual-staining
   - fluorescence
-  - phase-contrast
+  - quantitative-phase-imaging
   - ome-zarr
   - cell-biology
 ---
 
 # DynaCell Virtual Staining Demo Data
 
-Paired phase-contrast + fluorescence OME-Zarr datasets used by the
+Paired label-free quantitative phase (reconstructed from brightfield) +
+fluorescence OME-Zarr datasets used by the
 [`biohub/dynacell`](https://huggingface.co/spaces/biohub/dynacell) virtual-staining
 demo. Each file is one held-out live-cell **A549** field of view with a different
 fluorescent organelle marker, zipped as a single OME-Zarr HCS store.
@@ -39,7 +40,7 @@ Each store is a crop of `fov0006` from the DynaCell v1 **test** split,
 (5–21 hpi), the central 32 of 48 Z slices, and the central 512×512 of the 640×960 field
 of view. The crop is recorded in each position's `dynacell_demo` attributes and is
 rebuilt by `build_demo_data.py` in
-[VisCy](https://github.com/mehta-lab/VisCy/tree/dynacell-models/applications/dynacell/examples/hf_demo).
+[VisCy](https://github.com/Biohub/VisCy/tree/main/applications/dynacell/examples/hf_demo).
 ER and mitochondria targets are raw (not deconvolved) fluorescence, as used for
 training and evaluation.
 
@@ -64,7 +65,7 @@ zip_path = hf_hub_download(
 # unzip → open with iohub.ngff.open_ome_zarr
 ```
 
-Read the stores with [iohub](https://github.com/czbiohub-sf/iohub). The demo Space
+Read the stores with [iohub](https://github.com/Biohub/iohub). The demo Space
 loads these automatically via its "Load Demo Data" button.
 
 ## License
