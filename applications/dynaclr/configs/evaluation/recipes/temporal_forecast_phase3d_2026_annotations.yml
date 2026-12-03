@@ -28,14 +28,10 @@ temporal_forecast:
   n_folds: 5
   random_seed: 42
   models:
-    names: [tcn, rope_transformer]
+    names: [tcn]
     epochs: 15
     batch_size: 512
     learning_rate: 0.001
     tcn_hidden: 64
     tcn_dilations: [1, 2]
     dropout: 0.3
-    rope_d_model: 128
-    rope_heads: 4
-    rope_layers: 2
-    rope_ff_multiplier: 2

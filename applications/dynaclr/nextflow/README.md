@@ -35,14 +35,14 @@ module load nextflow/24.10.5
 # Evaluation
 nextflow run applications/dynaclr/nextflow/main.nf -entry evaluation \
     --eval_config applications/dynaclr/configs/evaluation/<config>.yaml \
-    --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+    --workspace_dir "$PWD" \
     -resume
 
 # Eval from pre-computed embeddings (decoupled: no predict/split, reads the frozen tree)
 nextflow run applications/dynaclr/nextflow/main.nf -entry eval_from_embeddings \
     --eval_config applications/dynaclr/configs/evaluation/<config>.yaml \
     --embeddings_glob '/hpc/projects/intracellular_dashboard/organelle_dynamics/*/2-phenotyping/predictions/<MODEL>/<RUN>/<CKPT>/*.zarr' \
-    --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+    --workspace_dir "$PWD" \
     -resume
 
 # Training preprocessing (collection YAML → training-ready parquet)
@@ -50,7 +50,7 @@ nextflow run applications/dynaclr/nextflow/main.nf -entry training_preprocessing
     --collection_yaml applications/dynaclr/configs/collections/<name>.yml \
     --parquet_out /hpc/projects/organelle_phenotyping/models/collections/<name>.parquet \
     --focus_channel Phase3D \
-    --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+    --workspace_dir "$PWD" \
     -resume
 
 # Local test (no SLURM) — append `-profile local`

@@ -399,7 +399,11 @@ def build_collection(
         # A channel gets a wells restriction if only a subset of wells have
         # a non-None marker for it in Airtable.
         all_wells = sorted({rec.well_id for rec in recs})
+        names = [ch.name for ch in channels]
         for ch in channels:
+            if names.count(ch.name) > 1:
+                ch.wells = sorted({rec.well_id for rec in recs if rec.channel_markers.get(ch.name) == ch.marker})
+                continue
             wells_with_marker = sorted({rec.well_id for rec in recs if ch.name in rec.channel_markers})
             if wells_with_marker and wells_with_marker != all_wells:
                 ch.wells = wells_with_marker

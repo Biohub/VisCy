@@ -10,14 +10,14 @@
 //   # Evaluation
 //   nextflow run applications/dynaclr/nextflow/main.nf -entry evaluation \
 //       --eval_config /path/to/eval_config.yaml \
-//       --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+//       --workspace_dir "$PWD" \
 //       -resume
 //
 //   # Evaluation from pre-computed embeddings (skips predict/split)
 //   nextflow run applications/dynaclr/nextflow/main.nf -entry eval_from_embeddings \
 //       --eval_config /path/to/eval_config.yaml \
 //       --embeddings_glob '/hpc/projects/intracellular_dashboard/organelle_dynamics/*/2-phenotyping/predictions/MODEL/RUN/CKPT/*.zarr' \
-//       --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+//       --workspace_dir "$PWD" \
 //       -resume
 //
 //   # Training preprocessing (collection → parquet)
@@ -25,7 +25,7 @@
 //       --collection_yaml /path/to/collection.yml \
 //       --parquet_out /hpc/.../collections/<name>.parquet \
 //       --focus_channel Phase3D \
-//       --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+//       --workspace_dir "$PWD" \
 //       -resume
 //
 // Zarr/parquet files are read/written in place on VAST (no staging).

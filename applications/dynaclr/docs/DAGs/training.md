@@ -55,7 +55,7 @@ nextflow run applications/dynaclr/nextflow/main.nf \
   --collection_yaml applications/dynaclr/configs/collections/<name>.yml \
   --parquet_out /path/to/collections/<name>.parquet \
   --focus_channel Phase3D \
-  --workspace_dir /hpc/mydata/eduardo.hirata/repos/viscy \
+  --workspace_dir "$PWD" \
   -resume
 ```
 

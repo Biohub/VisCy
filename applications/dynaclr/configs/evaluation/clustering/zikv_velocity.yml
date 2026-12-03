@@ -7,7 +7,6 @@
 #   - validation: Spearman(pseudotime, real t) should be strongly positive.
 #
 # Runs the three markers requested: viral_sensor, Phase3D, G3BP1.
-# See .ed_planning/dynaclr/clustering/PLAN.md §6.
 
 random_seed: 42
 output_dir: /hpc/projects/organelle_phenotyping/models/DynaCLR-2D-MIP-BagOfChannels/2d-mip-ntxent-t0p2-lr2e5-bs256-192to160-zext11-single-marker-fix-shuffler/evaluations/infectomics-annotated_epoch105_step84800/clustering_pop

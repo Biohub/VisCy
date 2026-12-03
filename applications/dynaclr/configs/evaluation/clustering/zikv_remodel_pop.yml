@@ -11,7 +11,6 @@
 # SEC61B is better at ~1834 / 5850 (~31%). Read balanced_accuracy + per-class F1,
 # not raw accuracy.
 #
-# See .ed_planning/dynaclr/clustering/PLAN.md
 
 title: "Organelle-remodeling clustering — proof of principle"
 # Ground-truth label column (human annotation, sparse) baked into embedding obs.

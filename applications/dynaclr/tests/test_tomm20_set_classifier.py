@@ -13,7 +13,6 @@ spec = importlib.util.spec_from_file_location("tomm20_set_classifier", ROOT / "t
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 CFG = m.load_config(CONFIG)
-TRAIN = m.pinned_train(CFG)
 
 
 def synthetic_frames(seed=0):
@@ -156,15 +155,18 @@ def test_dropped_infection_classs_absent_from_every_split(exported):
 
 
 def test_dumps_round_trip_through_pinned_load_dataset(exported, tmp_path):
+    if not (Path(CFG["pinned_root"]) / "set_classifier/train.py").is_file():
+        pytest.skip("The external set-classifier checkout is required for this integration test.")
+    train = m.pinned_train(CFG)
     _, _, reps, _, _, pools, _, _ = exported
     emb = reps[m.pc_columns(CFG)].to_numpy(np.float32)
     p = pools[("infection_classifier", "fold0")]
     for split in m.SPLITS:
         directory = tmp_path / split
         m.write_dump(directory, p["classes"], p[split], reps, emb, CFG["dump_n_cells"])
-        loaded = m.verify_dump(directory, p["classes"], p[split], emb, TRAIN.load_dataset)
+        loaded = m.verify_dump(directory, p["classes"], p[split], emb, train.load_dataset)
         assert loaded == {c: len(p[split][c]) for c in p["classes"]}
-    ds = TRAIN.load_dataset(str(tmp_path / "test"), n_cells=10)
+    ds = train.load_dataset(str(tmp_path / "test"), n_cells=10)
     for c, g in ds.gene_to_idx.items():
         meta = pd.DataFrame(ds._gene_dump_meta[g]).add_prefix("dump_")
         joined = meta.merge(reps, left_on="dump_index", right_on="row_id", how="left", validate="one_to_one")

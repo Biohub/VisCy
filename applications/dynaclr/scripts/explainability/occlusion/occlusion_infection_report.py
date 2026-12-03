@@ -45,7 +45,7 @@ CONFIG: dict[str, Any] = {
     "ckpt_path": "/hpc/projects/organelle_phenotyping/models/DynaCLR-2D-MIP-BagOfChannels/2d-mip-ntxent-t0p2-lr2e5-bs256-192to160-zext11-single-marker-fix-shuffler/DynaCLR-2D-MIP-BagOfChannels/jbrwhzr3/checkpoints/epoch=105-step=84800.ckpt",
     # classifier (joblib is a sklearn estimator or a LinearClassifierPipeline)
     "classifier_path": "/hpc/projects/organelle_phenotyping/models/linear_classifiers/DynaCLR-2D-MIP-BagOfChannels-single-marker-fix-shuffler/infectomics_epoch105_step84800/v3/remodeling_state_Phase3D_ZIKV_Mantisv2.joblib",
-    "scaler_path": "/hpc/mydata/soorya.pradeep/GitHub/dynaclr-organelle-paper/organelle_remodeling_paper/figures/label-free_classifier_infection/sec61b_timelapse_zikv/phase_scaler.joblib",  # None if the joblib needs no external scaler
+    "scaler_path": "phase_scaler.joblib",  # None if the joblib needs no external scaler
     "target_class": 1,  # class label whose probability is the saliency target + plotted P
     # preprocessing — read from config.yaml by default; set here to override.
     "image_channel": None,  # None = derive from config (focus_channel / normalizations)

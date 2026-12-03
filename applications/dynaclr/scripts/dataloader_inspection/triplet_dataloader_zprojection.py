@@ -28,7 +28,7 @@ Z_REDUCTION = "mip"  # "mip" (fluorescence) / center-slice (label-free), or None
 YX_PATCH = (256, 256)  # extracted == final (no YX rescale; set reference_pixel_size to rescale)
 BATCH_SIZE = 8
 N_BATCHES = 2
-OUTPUT_DIR = "/home/eduardo.hirata/repos/viscy/applications/dynaclr/scripts/dataloader_inspection/output"
+OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 OUTPUT_PNG = f"{OUTPUT_DIR}/triplet_zprojection.png"
 # ------------------------------------------------------------------------------
 

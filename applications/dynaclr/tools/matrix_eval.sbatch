@@ -12,7 +12,7 @@
 set -euo pipefail
 export PYTHONNOUSERSITE=1
 
-WORKSPACE_DIR="${WORKSPACE_DIR:-/hpc/mydata/eduardo.hirata/repos/viscy}"
+WORKSPACE_DIR="${WORKSPACE_DIR:-$(git -C "${SLURM_SUBMIT_DIR:-$PWD}" rev-parse --show-toplevel)}"
 cd "$WORKSPACE_DIR"
 
 PLAN="$1"

@@ -1,11 +1,11 @@
-# Fig 6 attempt 26: Alex Lin's OPS set classifier (czbiohub-sf/ops_monorepo@ab11b56, unchanged) on cached
+# Fig 6 attempt 26: Alex Lin's OPS set classifier (revision ab11b56, unchanged) on cached
 # DynaCLR TOMM20 embeddings, with onset and bystander lineages verified by both the Phase→pAL TCN and the pAL17 sensor.
 # Run: .venv/bin/python applications/dynaclr/tools/tomm20_set_classifier.py --config <this file> --stage <stage>
 attempt: 26
 seed: 17
 
-fig_root: /home/eduardo.hirata/repos/dynaclr-organelle-paper/organelle_remodeling_paper/figures/labelfree_infection
-labels: /hpc/mydata/eduardo.hirata/fig6_inputs/attempt23_phase_embedding_e017ba39.parquet
+fig_root: figure_inputs
+labels: figure_inputs/attempt23_phase_embedding_e017ba39.parquet
 labels_origin: FIG/23_tomm20_density_montage/source_data/phase_embedding.parquet
 labels_sha256: e017ba39f4cd542c10784e3ba462e30143064a9e73e2a7cfe1820f4ab1e7e806
 sensor_labels:
@@ -21,9 +21,9 @@ compare_to:
     model_i_top_to_model_c: infection_top_to_cell_cycle
     model_c_top_to_model_i: cell_cycle_top_to_infection
 expected_frames: 94101
-attempt13_manifest: /home/eduardo.hirata/repos/dynaclr-organelle-paper/organelle_remodeling_paper/figures/labelfree_infection/13_crop_candidate_gallery/manifest.json
-crop_helpers: /hpc/mydata/eduardo.hirata/repos/viscy/applications/dynaclr/scripts/evaluation/build_fig6_crop_candidates.py
-crop_helper_dependencies: [build_fig6_phase_prototype, build_fig6_phase_labels]
+attempt13_manifest: figure_inputs/13_crop_candidate_gallery/manifest.json
+crop_helpers: ../../../scripts/evaluation/build_fig6_crop_candidates.py
+crop_helper_dependencies: [build_fig6_phase_prototype]
 
 embedding_root: /hpc/projects/intracellular_dashboard/organelle_dynamics
 embedding_suffix: 2-phenotyping/predictions/DynaCLR-2D-MIP-BagOfChannels/2d-mip-ntxent-t0p2-lr2e5-bs256-192to160-zext11-single-marker-fix-shuffler/epoch105-step84800/embeddings/TOMM20.zarr
@@ -40,12 +40,12 @@ units13:
   "07_01": 07_01_SEC61B_TOMM20_G3BP1
   "04_10": 04_10_TOMM20
 
-pinned_root: /hpc/mydata/eduardo.hirata/fig6_inputs/ops_set_classifier_ab11b56
-hydra_config_dir: /hpc/mydata/eduardo.hirata/repos/viscy/applications/dynaclr/configs/evaluation/zikv_set_transformer/set_classifier_hydra
+pinned_root: figure_inputs/ops_set_classifier_ab11b56
+hydra_config_dir: set_classifier_hydra
 hydra_train_config: train_tomm20_set_classifier
 hydra_eval_config: eval_tomm20_set_classifier
 work_dir: /hpc/projects/intracellular_dashboard/organelle_dynamics/infectomics-to-ops/implementation/tomm20_cycle_vs_infection/02_dynaclr_tomm20_pca80_2h_sensor_verified
-fig_dir: /home/eduardo.hirata/repos/dynaclr-organelle-paper/organelle_remodeling_paper/figures/labelfree_infection/26_tomm20_set_classifier_sensor_verified
+fig_dir: figure_inputs/26_tomm20_set_classifier_sensor_verified
 
 tau_start: -8
 tau_stop: 12
@@ -60,8 +60,8 @@ dump_n_cells: 100
 run:
   host: gpu-sm02-10
   allocation: "37374328"
-  python: /hpc/mydata/eduardo.hirata/repos/viscy/.venv/bin/python
-  log_dir: /hpc/mydata/eduardo.hirata/slurm_logs
+  python: python
+  log_dir: logs
   log_prefix: attempt26
   parallel: 2
   threads_per_job: 4

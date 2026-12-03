@@ -20,7 +20,7 @@ base:
   - ../recipes/linear_classifiers_infectomics.yml
   - ../recipes/infectomics-annotated.yml
 
-training_config: /hpc/mydata/eduardo.hirata/repos/viscy/applications/dynaclr/configs/evaluation/MorphEm-frozen/training_config_morphem_frozen.yaml
+training_config: training_config_morphem_frozen.yaml
 ckpt_path: null
 output_dir: /hpc/projects/organelle_phenotyping/models/MorphEm-frozen/evaluations/infectomics-annotated/
 

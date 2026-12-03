@@ -139,7 +139,8 @@ def build_nextflow_cmd(
 )
 @click.option(
     "--workspace-dir",
-    default="/hpc/mydata/eduardo.hirata/repos/viscy",
+    default=lambda: str(Path.cwd()),
+    type=click.Path(resolve_path=True),
     help="uv workspace dir passed to the Nextflow run.",
 )
 @click.option("--no-resume", is_flag=True, help="Do not pass -resume to Nextflow.")

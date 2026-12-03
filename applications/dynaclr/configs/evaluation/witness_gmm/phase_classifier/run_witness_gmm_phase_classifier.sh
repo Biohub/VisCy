@@ -28,7 +28,7 @@
 set -euo pipefail
 export PYTHONNOUSERSITE=1
 
-WORKSPACE_DIR="${WORKSPACE_DIR:-/hpc/mydata/eduardo.hirata/repos/viscy}"
+WORKSPACE_DIR="${WORKSPACE_DIR:-$(git -C "${SLURM_SUBMIT_DIR:-$PWD}" rev-parse --show-toplevel)}"
 CONFIG_DIR="$WORKSPACE_DIR/applications/dynaclr/configs/evaluation/witness_gmm_phase_classifier"
 STAGE_A_CONFIG="$CONFIG_DIR/01_stage_a_sec61b_labels.yml"
 STAGE_B_PHASE_CONFIG="$CONFIG_DIR/02_stage_b_train_phase.yml"

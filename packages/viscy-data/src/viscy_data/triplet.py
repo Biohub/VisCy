@@ -140,6 +140,7 @@ def _resolve_per_fov_z_ranges(
     dict[str, slice]
         Map from stripped FOV name to its ``slice(z_start, z_end)``.
     """
+    missing_focus = 0
     z_ranges: dict[str, slice] = {}
     for pos in positions:
         fov_name = pos.zgroup.name.strip("/")
@@ -152,6 +153,7 @@ def _resolve_per_fov_z_ranges(
             )
         fov_stats = pos.zattrs.get("focus_slice", {}).get(focus_channel, {}).get("fov_statistics", {})
         z_focus_mean = fov_stats.get("z_focus_mean")
+        missing_focus += z_focus_mean is None
         z_ranges[fov_name] = _focus_window(z_focus_mean, z_total, z_extraction_window, z_focus_offset)
         _logger.debug(
             "FOV '%s': focus-centered z_range=%s (z_total=%d, z_focus_mean=%s, window=%d).",
@@ -161,6 +163,8 @@ def _resolve_per_fov_z_ranges(
             z_focus_mean,
             min(z_extraction_window, z_total),
         )
+    if missing_focus:
+        _logger.warning("Using stack center for %d FOVs without focus metadata for %r.", missing_focus, focus_channel)
     return z_ranges
 
 
@@ -414,7 +418,9 @@ class TripletDataset(Dataset):
         is_blank = None
         if self._blank_qc_read_positions:
             is_blank = _raw_blank_mask(raw_patches[:, self._blank_qc_read_positions])
-        model_patches = raw_patches[:, self._model_read_positions]
+        model_patches = raw_patches
+        if self._model_read_positions != list(range(raw_patches.shape[1])):
+            model_patches = raw_patches[:, self._model_read_positions]
         return model_patches, norms, is_blank
 
     def __getitems__(self, indices: list[int]) -> dict[str, torch.Tensor]:
@@ -530,7 +536,7 @@ class TripletDataModule(HCSDataModule):
             ``initial_yx_patch_size = round(final_yx_patch_size *
             reference_pixel_size / inference_pixel_size)`` so that the same
             physical area is covered. The extracted patch is then rescaled to
-            ``final_yx_patch_size`` with bilinear interpolation. By default
+            ``final_yx_patch_size`` with nearest-exact interpolation. By default
             ``None`` (no rescaling).
         reference_pixel_size_z_um : float | None, optional
             Z sampling (µm/slice) of the dataset used to train the model. When

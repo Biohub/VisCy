@@ -8,7 +8,6 @@
 # Plus time evidence (t / hours_post_perturbation) and qualitative image crops
 # split into infected/ vs uninfected/.
 #
-# See .ed_planning/dynaclr/clustering/PLAN.md
 
 title: "Infection-state clustering — proof of principle"
 # Ground-truth label column (human annotation, sparse) baked into embedding obs.

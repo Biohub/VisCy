@@ -19,7 +19,7 @@ base:
   - ../recipes/linear_classifiers_infectomics.yml
   - ../recipes/infectomics-annotated.yml
 
-training_config: /hpc/mydata/eduardo.hirata/repos/viscy/applications/dynaclr/configs/evaluation/CELL-DINO-frozen/training_config_cell_dino_frozen.yaml
+training_config: training_config_cell_dino_frozen.yaml
 ckpt_path: null
 output_dir: /hpc/projects/organelle_phenotyping/models/CELL-DINO-frozen/evaluations/infectomics-annotated/
 

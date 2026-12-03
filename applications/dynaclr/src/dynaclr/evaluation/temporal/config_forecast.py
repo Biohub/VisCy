@@ -28,17 +28,13 @@ class ForecastEvent(BaseModel):
 class TemporalModelSettings(BaseModel):
     """Shared training settings for temporal forecast models."""
 
-    names: list[Literal["tcn", "rope_transformer"]] = Field(default_factory=lambda: ["tcn", "rope_transformer"])
+    names: list[Literal["tcn"]] = Field(default_factory=lambda: ["tcn"])
     epochs: int = Field(default=15, ge=1)
     batch_size: int = Field(default=512, ge=1)
     learning_rate: float = Field(default=1e-3, gt=0)
     tcn_hidden: int = Field(default=64, ge=1)
     tcn_dilations: tuple[int, ...] = (1, 2)
     dropout: float = Field(default=0.3, ge=0, lt=1)
-    rope_d_model: int = Field(default=128, ge=8)
-    rope_heads: int = Field(default=4, ge=1)
-    rope_layers: int = Field(default=2, ge=1)
-    rope_ff_multiplier: int = Field(default=2, ge=1)
 
     @model_validator(mode="after")
     def validate_models(self) -> "TemporalModelSettings":
@@ -46,10 +42,6 @@ class TemporalModelSettings(BaseModel):
             raise ValueError("models.names must be non-empty and unique")
         if not self.tcn_dilations or min(self.tcn_dilations) < 1:
             raise ValueError("models.tcn_dilations must contain positive integers")
-        if self.rope_d_model % self.rope_heads:
-            raise ValueError("models.rope_d_model must be divisible by models.rope_heads")
-        if (self.rope_d_model // self.rope_heads) % 2:
-            raise ValueError("RoPE head dimension must be even")
         return self
 
 

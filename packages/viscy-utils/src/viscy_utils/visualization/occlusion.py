@@ -177,10 +177,7 @@ def occlusion_saliency(
             else:
                 raise ValueError(f"unknown distance {distance!r}")
 
-            for k, (yy, xx) in enumerate(chunk):
-                yi = yy // stride
-                xi = xx // stride
-                saliency[i, yi, xi] = d[k]
+            saliency[i].view(-1)[start : start + len(chunk)] = d
 
     return saliency
 

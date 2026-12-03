@@ -16,7 +16,7 @@ base:
   - ../recipes/linear_classifiers_infectomics.yml
   - ../recipes/infectomics-annotated.yml
 
-training_config: /hpc/mydata/eduardo.hirata/repos/viscy/applications/dynaclr/configs/evaluation/DINOv3-ViT-B-frozen/training_config_dinov3_vit_b_frozen.yaml
+training_config: training_config_dinov3_vit_b_frozen.yaml
 ckpt_path: null
 output_dir: /hpc/projects/organelle_phenotyping/models/DINOv3-ViT-B-frozen/evaluations/infectomics-annotated/
 
