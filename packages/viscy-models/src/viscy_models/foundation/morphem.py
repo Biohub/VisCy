@@ -58,7 +58,7 @@ class MorphEmModel(nn.Module):
         self.target_size = (img_size, img_size)
         self.projection = projection
         # Expose embed dim for foundation-wrapper parity (dynaclr foundation_engine
-        # may read it pre-forward). Mirror the katamari reference's 3-tier
+        # may read it pre-forward). Use the three-step
         # `_infer_embed_dim` (embed_dim -> num_features -> patch_embed.proj.out_channels);
         # raise loud if none resolve rather than silently defaulting.
         # Verified at load: CaicedoLab/MorphEm self-reports embed_dim == num_features == 384.

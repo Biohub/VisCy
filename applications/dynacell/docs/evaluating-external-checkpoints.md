@@ -206,7 +206,7 @@ above on an interactive GPU is simplest.
 
 ### If your model is generative (flow-matching / diffusion)
 
-A flow-matching fine-tune (e.g. on an EvolutionaryScale **Katamari** backbone) is **not a
+A flow-matching model is **not a
 single-forward regressor** — it produces a sample by integrating an ODE from noise,
 conditioned on the phase input. Two consequences:
 
@@ -225,7 +225,7 @@ conditioned on the phase input. Two consequences:
    (`applications/dynacell/src/dynacell/engine.py:480`, wrapping `CELLDiff3DVS` in
    `celldiff_wrapper.py`) dispatches `predict_step` to
    `model.generate` / `generate_sliding_window` / `generate_iterative`. Mirror it — your
-   Katamari model just needs to expose a `generate(cond, num_steps)`-style sampler, or you
+   model needs to expose a `generate(cond, num_steps)`-style sampler, or you
    inline your sampling loop in `predict_step`.
 
 2. **Everything downstream is identical.** The benchmark **already scores CellDiff, a
