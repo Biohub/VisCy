@@ -3,6 +3,7 @@
 Routes Lightning subcommands (fit, predict, test, validate) to
 ``viscy_utils.cli.main()`` and Hydra subcommands (evaluate, report)
 to their respective entry points.
+Routes embed and phenotype to the DynaCLR profiling CLI in the current environment.
 
 Usage
 -----
@@ -10,9 +11,12 @@ cd applications/dynacell/configs/examples
 uv run dynacell fit -c unetvit3d/fit.yml
 uv run dynacell evaluate io.pred_path=... target_name=sec61b
 uv run dynacell report results_dirs.ModelA=/path/to/results
+dynacell embed --config embedding.yml --output results/embed
+dynacell phenotype --config phenotype.yml --output results/phenotype
 """
 
 import importlib
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -21,22 +25,7 @@ _HYDRA_COMMANDS: dict[str, tuple[str, str, str]] = {
     "evaluate": ("dynacell.evaluation.pipeline", "evaluate_model", "eval"),
     "evaluate-grouped": ("dynacell.evaluation.pipeline", "evaluate_model_grouped", "eval"),
     "precompute-gt": ("dynacell.evaluation.precompute_cli", "precompute_gt", "eval"),
-    "backfill-pixel-scalings": (
-        "dynacell.evaluation.pixel_scaling_backfill",
-        "backfill_pixel_scalings",
-        "eval",
-    ),
     "report": ("dynacell.reporting.cli", "generate_report", "report"),
-}
-
-# Argparse (non-Hydra) subcommands. These were written against the
-# ``dynacell-paper`` top-level dispatcher, which Phase 13 retired when this
-# package took over the pipeline end to end; routing them here restores the
-# release workflow (`distribute pack` / `sync` / `verify-public`, `croissant
-# from-release`) without reviving a second console script.
-_ARGPARSE_COMMANDS: dict[str, tuple[str, str]] = {
-    "croissant": ("dynacell.croissant.cli", "croissant"),
-    "distribute": ("dynacell.distribution.cli", "distribution"),
 }
 
 # HPC-specific config groups (target, feature_extractor/dynaclr, benchmark eval
@@ -122,6 +111,17 @@ def _inject_external_configs(argv: list[str]) -> list[str]:
 
 def main_cli():
     """Console script entry point for ``dynacell`` command."""
+    if len(sys.argv) >= 2 and sys.argv[1] in {"embed", "phenotype"}:
+        # Execute the owning application's CLI without importing across apps.
+        if importlib.util.find_spec("dynaclr") is None:
+            print("Install profiling dependencies: pip install 'dynacell[profiler]'", file=sys.stderr)
+            raise SystemExit(1)
+        os.execv(
+            sys.executable,
+            [sys.executable, "-m", "dynaclr.evaluation.organelle_workflow", *sys.argv[1:]],
+        )
+        return
+
     # Apply BLAS/OMP env caps BEFORE any torch/numpy import. The import below
     # is stdlib + threadpoolctl only — no torch — so the env vars set here
     # bite at first BLAS C-extension load, which happens transitively when
@@ -129,19 +129,6 @@ def main_cli():
     from dynacell.evaluation.runtime import early_apply_env_caps
 
     early_apply_env_caps()
-
-    if len(sys.argv) >= 2 and sys.argv[1] in _ARGPARSE_COMMANDS:
-        command = sys.argv[1]
-        module_path, extra = _ARGPARSE_COMMANDS[command]
-        # Each module's argparse reads sys.argv[1:], so strip our own token.
-        sys.argv = [f"{sys.argv[0]} {command}"] + sys.argv[2:]
-        try:
-            module = importlib.import_module(module_path)
-        except ModuleNotFoundError as e:
-            print(f"Missing dependencies for 'dynacell {command}': {e}\nInstall with: pip install 'dynacell[{extra}]'")
-            raise SystemExit(1) from e
-        module.main()
-        return
 
     if len(sys.argv) >= 2 and sys.argv[1] in _HYDRA_COMMANDS:
         command = sys.argv[1]

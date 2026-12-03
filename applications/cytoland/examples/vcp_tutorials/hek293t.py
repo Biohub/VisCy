@@ -56,10 +56,9 @@ On Windows, the files can be downloaded manually from the URLs.
 
 # %%
 # Install the modular Cytoland/VisCy packages required for this example
-# `cytoland`, `viscy-utils` and `viscy-data` are installed from the GitHub
-# monorepo: the prediction writer needs a viscy-data newer than its PyPI release.
+# See the [repository](https://github.com/mehta-lab/VisCy) for more details
 # Here stackview and ipycanvas are installed for visualization
-# !pip install "viscy-utils @ git+https://github.com/Biohub/VisCy.git#subdirectory=packages/viscy-utils" "viscy-data @ git+https://github.com/Biohub/VisCy.git#subdirectory=packages/viscy-data" "cytoland @ git+https://github.com/Biohub/VisCy.git#subdirectory=applications/cytoland" stackview ipycanvas==0.11
+# !pip install -U cytoland viscy stackview ipycanvas==0.11
 
 # %%
 # Restart kernel if running in Google Colab

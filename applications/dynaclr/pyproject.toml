@@ -53,6 +53,7 @@ dependencies = [
 optional-dependencies.eval = [
   "anndata",
   "dtaidistance",
+  "joblib",
   "natsort",
   "phate",
   "scikit-learn",
@@ -73,9 +74,9 @@ optional-dependencies.viz = [
   "imageio-ffmpeg",
   "matplotlib",
 ]
-urls.Homepage = "https://github.com/Biohub/VisCy"
-urls.Issues = "https://github.com/Biohub/VisCy/issues"
-urls.Repository = "https://github.com/Biohub/VisCy"
+urls.Homepage = "https://github.com/mehta-lab/VisCy"
+urls.Issues = "https://github.com/mehta-lab/VisCy/issues"
+urls.Repository = "https://github.com/mehta-lab/VisCy"
 scripts.dynaclr = "dynaclr.cli:main"
 
 [dependency-groups]
@@ -89,22 +90,15 @@ test = [
   "tensorboard",
   "tensorstore",
 ]
-infectomics-demo = [
-  "boto3>=1.34",
-  "fsspec[http]>=2024",
-  "ipykernel>=7.1",
-  "jupyterlab>=4.5.3",
-  "matplotlib>=3.8",
-  "numpy>=1.26",
-  "pyarrow>=14",
-  "zarr>=3",
-]
 
 [tool.hatch.version]
 source = "uv-dynamic-versioning"
 
 [tool.hatch.build.targets.wheel]
 packages = [ "src/dynaclr" ]
+
+[tool.pytest.ini_options]
+testpaths = [ "tests" ]
 
 [tool.uv-dynamic-versioning]
 vcs = "git"

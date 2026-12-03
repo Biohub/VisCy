@@ -2,7 +2,7 @@
 
 Neural network architectures for virtual staining microscopy.
 
-Part of the [VisCy](https://github.com/Biohub/VisCy) project.
+Part of the [VisCy](https://github.com/mehta-lab/VisCy) project.
 
 ## Installation
 
@@ -127,4 +127,4 @@ In the works!
 
 ## License
 
-BSD-3-Clause - see [LICENSE](../../LICENSE.md) in repository root.
+BSD-3-Clause - see [LICENSE](../../LICENSE) in repository root.

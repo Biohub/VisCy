@@ -146,7 +146,8 @@ def write_embedding_dataset(
     """
     import anndata as ad
 
-    from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
+    # pandas 2.x with PyArrow defaults ArrowStringArray; anndata zarr writer requires numpy-backed strings
+    pd.options.future.infer_string = False
 
     output_path = Path(output_path)
 
@@ -155,6 +156,15 @@ def write_embedding_dataset(
 
     ultrack_indices = index_df.copy()
     ultrack_indices["fov_name"] = ultrack_indices["fov_name"].str.strip("/")
+    # TODO: remove once anndata 0.13 supports pandas 3 Arrow-backed strings natively.
+    # anndata 0.12.9+ requires pandas <3, so we stay on 0.12.6 + pandas 3 and
+    # must manually downcast ArrowStringArray columns to object dtype before writing.
+    for col in ultrack_indices.columns:
+        s = ultrack_indices[col]
+        if isinstance(s.dtype, pd.StringDtype):
+            ultrack_indices[col] = s.astype(object)
+        elif hasattr(s, "cat") and isinstance(s.cat.categories.dtype, pd.StringDtype):
+            ultrack_indices[col] = s.cat.rename_categories(s.cat.categories.astype(object))
 
     if embedding_key == "projections":
         if projections is None:
@@ -203,7 +213,7 @@ def write_embedding_dataset(
         adata.uns.update(uns_metadata)
 
     _logger.debug(f"Writing dataset to {output_path}")
-    write_anndata_zarr(adata, output_path)
+    adata.write_zarr(output_path)
 
 
 class EmbeddingWriter(BasePredictionWriter):
@@ -227,6 +237,10 @@ class EmbeddingWriter(BasePredictionWriter):
         Keyword arguments passed to PCA, by default None.
     overwrite : bool, optional
         Whether to overwrite existing output, by default False.
+    uns_metadata : dict, optional
+        Extra provenance stored in ``adata.uns``, merged with the auto-collected
+        data/tracks paths. Use to stamp model/run/checkpoint/collection identity
+        so a moved zarr stays self-describing. By default None.
     """
 
     def __init__(
@@ -238,6 +252,7 @@ class EmbeddingWriter(BasePredictionWriter):
         phate_kwargs: dict | None = None,
         pca_kwargs: dict | None = None,
         overwrite: bool = False,
+        uns_metadata: dict | None = None,
     ):
         super().__init__(write_interval)
         self.output_path = Path(output_path)
@@ -246,6 +261,7 @@ class EmbeddingWriter(BasePredictionWriter):
         self.phate_kwargs = phate_kwargs
         self.pca_kwargs = pca_kwargs
         self.overwrite = overwrite
+        self.uns_metadata = uns_metadata
 
     def on_predict_start(self, trainer: Trainer, pl_module: LightningModule) -> None:
         """Check output path before prediction starts."""
@@ -265,6 +281,10 @@ class EmbeddingWriter(BasePredictionWriter):
         projections = _move_and_stack_embeddings(predictions, "projections")
         ultrack_indices = pd.concat([pd.DataFrame(p["index"]) for p in predictions])
 
+        uns_metadata = collect_data_provenance(trainer)
+        if self.uns_metadata:
+            uns_metadata.update(self.uns_metadata)
+
         write_embedding_dataset(
             output_path=self.output_path,
             features=features,
@@ -275,5 +295,5 @@ class EmbeddingWriter(BasePredictionWriter):
             phate_kwargs=self.phate_kwargs,
             pca_kwargs=self.pca_kwargs,
             overwrite=self.overwrite,
-            uns_metadata=collect_data_provenance(trainer),
+            uns_metadata=uns_metadata,
         )

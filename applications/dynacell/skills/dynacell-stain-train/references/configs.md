@@ -7,7 +7,7 @@ adapted to one GPU and local logging. Each ran at the runtime commit in
 (`data/biohub-a549/train/SEC61B_mock.ozx`) on one 48 GB A40 with the
 [smoke settings](#smoke-test): 20 optimizer steps (Pix2Pix3D 40), validation,
 TensorBoard logging and checkpointing. A checkpoint from each smoke run then
-loaded and predicted with the matching `dynacell-stain-predict` block. None was
+loaded and predicted with the matching `dynacell-stain` block. None was
 trained to convergence for this skill.
 
 Save a block as `fit.yml` in the user's working directory, fill every `TODO`,
@@ -163,19 +163,8 @@ memory. They differ only in the starting weights:
 - **UNeXt2:** random init, the block as written.
 - **VSCyto3D:** the encoder starts from the FCMAE-pretrained weights of the
   Cytoland paper, the same weights the released DynaCell `vscyto3d`
-  checkpoints started from, and the decoder from random init. Download
-  them from the DynaCell checkpoint repository on Hugging Face (0.12 GB):
-
-  ```sh
-  hf download biohub/dynacell-checkpoints \
-    pretrained/vscyto3d_fcmae/vscyto3d_fcmae_pretrain.ckpt --local-dir checkpoints
-  ```
-
-  The file lands in `checkpoints/pretrained/vscyto3d_fcmae/`. If the
-  download fails with `Repository not found`, the repository is not public
-  yet; tell the user and offer option B.
-
-  and set `ckpt_path` to the file and `encoder_only: true` (option A in the
+  checkpoints started from, and the decoder from random init. Ask for the local pretrained weights path.
+  Set `ckpt_path` to that file and `encoder_only: true` (option A in the
   block). To continue from a released DynaCell `vscyto3d` checkpoint of the
   target organelle instead, set `ckpt_path` to it without `encoder_only`
   (option B; this is [fine-tuning](#fine-tuning)).
@@ -631,7 +620,7 @@ final checkpoint by evaluating a few on held-out positions with
 Flow-matching generative model. Per step: one random 13 x 624 x 624 crop,
 randomly rotated, sheared and scaled, then center-cropped to 8 x 512 x 512.
 Both channels use min-max normalization on per-timepoint p1/p99, which
-`dynacell-stain-predict` must reuse at predict time.
+`dynacell-stain` must reuse at predict time.
 
 GPU memory: 1 patch per step used about 31 GB; 2 patches ran out of memory on a
 48 GB A40. The released checkpoints trained with 4 patches per step on each of
@@ -812,7 +801,7 @@ dynacell fit -c fit.yml --ckpt_path runs/fnet3d_er/checkpoints/last.ckpt
 ```
 
 Use this top-level `--ckpt_path` only to resume the same run. To predict with
-the trained model, use `dynacell-stain-predict` with `model.init_args.ckpt_path`.
+the trained model, use `dynacell-stain` with `model.init_args.ckpt_path`.
 
 ## Fine-tuning
 

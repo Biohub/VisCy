@@ -27,7 +27,7 @@ dynacell --help
   takes a few minutes.
 - `dynacell` is not on PyPI, and plain `pip install` of the workspace packages
   pulls stale releases. Use the locked `uv sync` above.
-- The same environment serves `dynacell-stain-predict`, `dynacell-stain-train` and `dynacell-stain-eval`.
+- The same environment serves `dynacell-stain`, `dynacell-stain-train` and `dynacell-stain-eval`.
 - `uv sync` installs software only; it does not download checkpoints or data.
 - Record `git rev-parse HEAD` with every run.
 

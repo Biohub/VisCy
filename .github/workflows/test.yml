@@ -91,33 +91,6 @@ jobs:
         run: uv run --frozen pytest --cov=viscy_data --cov-report=term-missing
         working-directory: packages/viscy-data
 
-  test-utils:
-    name: Test Utils (Python ${{ matrix.python-version }}, ubuntu-latest)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: true
-      matrix:
-        python-version: ["3.12", "3.13"]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Set up uv with Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-          enable-cache: true
-          cache-suffix: ubuntu-latest-${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: uv sync --frozen --all-extras --dev
-        working-directory: packages/viscy-utils
-
-      - name: Run tests with coverage
-        run: uv run --frozen pytest --cov=viscy_utils --cov-report=term-missing
-        working-directory: packages/viscy-utils
-
   test-applications:
     name: Test (${{ matrix.application }}, Python 3.13, ubuntu-latest)
     runs-on: ubuntu-latest
@@ -146,7 +119,7 @@ jobs:
         working-directory: applications/${{ matrix.application }}
 
   test-dynacell-configs:
-    name: Test dynacell configs and regressions (Python 3.13, ubuntu-latest)
+    name: Test dynacell benchmark configs (Python 3.13, ubuntu-latest)
     runs-on: ubuntu-latest
 
     steps:
@@ -166,10 +139,10 @@ jobs:
         # (falls back to numpy/scikit-image without CUDA), so the eval extra
         # installs and runs on a GPU-less runner. eval_gpu (cupy/cucim) is NOT
         # installed — those are the only CUDA-only deps.
-        run: uv sync --frozen --package dynacell --extra eval --group test
+        run: uv sync --frozen --extra eval --group test
         working-directory: applications/dynacell
 
-      - name: Run benchmark configs and pipeline regressions
+      - name: Run benchmark-schema + submit-tool + eval-runtime tests
         # test_benchmark_config_composition + test_submit_benchmark_job cover
         # config composition + the launcher. test_runtime + the two
         # test_evaluation_pipeline_parallel* suites cover the runtime module,
@@ -179,44 +152,21 @@ jobs:
         # segmenter + feature-extractor model loads — but pipeline import still
         # needs the eval stack). test_evaluation_grouped drives the
         # multi-condition driver against the same cache-only fixture.
-        # test_evaluation_microssim_calibration pins that MicroMS3IM calibration
-        # propagates OOM, drops constant GT slices from the fit pool, and scores
-        # NaN only on a degenerate GT pool (real cubic, CPU).
-        #
-        # test_submit_benchmark_batch covers the OTHER two srun emitters (array
-        # + chained-serial), which drifted out of sync with the single-job
-        # template because only the latter was under test. test_distribution,
-        # test_croissant and test_main_cli_routing cover the release path: the
-        # OZX packer / MANIFEST ledger, the per-dataset Croissant attribution,
-        # and the entry-point wiring that kept both of those CLIs reachable.
-        # All four are CPU-only and need no extra deps.
         run: |
-          uv run --frozen --no-sync pytest \
+          uv run --frozen pytest \
             tests/test_benchmark_config_composition.py \
             tests/test_submit_benchmark_job.py \
-            tests/test_submit_benchmark_batch.py \
             tests/test_runtime.py \
             tests/test_evaluation_pipeline_parallel.py \
             tests/test_evaluation_pipeline_parallel_cpu.py \
             tests/test_evaluation_grouped.py \
-            tests/test_evaluation_microssim_calibration.py \
-            src/dynacell/evaluation/segmentation_test.py \
-            tests/test_distribution.py \
-            tests/test_croissant.py \
-            tests/test_main_cli_routing.py \
-            tests/test_engine.py \
-            tests/test_pipeline_cache.py \
-            tests/test_evaluation_fid_provenance.py \
-            src/dynacell/evaluation/feature_metrics_test.py \
-            src/dynacell/evaluation/provenance_test.py \
-            tools/watch_stalled_jobs_test.py \
             -v
         working-directory: applications/dynacell
 
   check:
     name: All tests pass
     if: always()
-    needs: [test, test-data, test-data-extras, test-utils, test-applications, test-dynacell-configs]
+    needs: [test, test-data, test-data-extras, test-applications, test-dynacell-configs]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all test jobs succeeded

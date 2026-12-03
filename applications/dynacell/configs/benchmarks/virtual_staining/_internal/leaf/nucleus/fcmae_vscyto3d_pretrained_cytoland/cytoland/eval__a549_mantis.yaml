@@ -14,7 +14,7 @@ benchmark:
 compute_feature_metrics: true
 compute_instance_ap: true
 segmentation:
-  backend: cpdino
+  backend: cellpose
 
 conditions:
   - name: a549_mock

@@ -1,6 +1,6 @@
 ---
 name: dynacell-stain-eval
-description: Walk a user through scoring virtual-staining predictions against fluorescence ground truth with the DynaCell evaluation suite - pixel metrics (PCC, SSIM, scale-invariant and foreground variants, FSC) and organelle segmentation metrics (Dice, IoU, instance AP for nucleus and membrane) - and through interpreting and comparing the results. Use after dynacell-stain-predict, dynacell-stain-train or any model that writes an HCS OME-Zarr prediction. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for running inference (dynacell-stain-predict) or training (dynacell-stain-train).
+description: Walk a user through scoring virtual-staining predictions against fluorescence ground truth with the DynaCell evaluation suite - pixel metrics (PCC, SSIM, scale-invariant and foreground variants, FSC) and organelle segmentation metrics (Dice, IoU, instance AP for nucleus and membrane) - and through interpreting and comparing the results. Use after dynacell-stain, dynacell-stain-train or any model that writes an HCS OME-Zarr prediction. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for running inference (dynacell-stain) or training (dynacell-stain-train).
 ---
 
 # Evaluate virtual staining: guided

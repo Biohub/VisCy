@@ -1,6 +1,6 @@
 ---
 name: dynacell-stain-train
-description: Walk a user through training or fine-tuning any DynaCell virtual-staining model - FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D or CELL-Diff - that predicts an organelle fluorescence channel from label-free quantitative phase (Phase3D), on public DynaCell training data or their own paired OME-Zarr data, with dynacell fit on one GPU. Covers whether to train, install, data pairing and splits, model choice, a smoke test, planning and monitoring the full run, resuming, and handing the checkpoint to inference and evaluation. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for inference with existing checkpoints (dynacell-stain-predict) or scoring predictions (dynacell-stain-eval).
+description: Walk a user through training or fine-tuning any DynaCell virtual-staining model - FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D or CELL-Diff - that predicts an organelle fluorescence channel from label-free quantitative phase (Phase3D), on public DynaCell training data or their own paired OME-Zarr data, with dynacell fit on one GPU. Covers whether to train, install, data pairing and splits, model choice, a smoke test, planning and monitoring the full run, resuming, and handing the checkpoint to inference and evaluation. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for inference with existing checkpoints (dynacell-stain) or scoring predictions (dynacell-stain-eval).
 ---
 
 # Train a DynaCell virtual-staining model: guided
@@ -44,7 +44,7 @@ checkpoint may already be good enough.
 released checkpoint on your data?"
 
 - No released checkpoint tried, and the input is quantitative phase of
-  similar cells: suggest `dynacell-stain-predict` plus `dynacell-stain-eval` on a few
+  similar cells: suggest `dynacell-stain` plus `dynacell-stain-eval` on a few
   positions first. Train only if that evaluation is poor.
 - Different modality (raw brightfield, DIC, phase contrast), cell type far from
   A549 and hiPSC, or an organelle marker not released: training is the route.
@@ -121,7 +121,7 @@ without asking.
 Pick the checkpoint with the user: the best validation loss for deterministic
 models; for CELL-Diff and Pix2Pix3D, compare the last few epochs on held-out
 positions with `dynacell-stain-eval`, because their losses do not track image quality.
-Then predict the held-out positions with `dynacell-stain-predict` (same model block,
+Then predict the held-out positions with `dynacell-stain` (same model block,
 checkpoint as `model.init_args.ckpt_path`) and score them with
 `dynacell-stain-eval`. Report the checkpoint path, config, runtime commit and the
 held-out metrics.

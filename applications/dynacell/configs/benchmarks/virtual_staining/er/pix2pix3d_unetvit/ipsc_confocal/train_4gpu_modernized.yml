@@ -1,7 +1,7 @@
 # pix2pix3d_unetvit MODERNIZED fit on ER (SEC61B) — 4-GPU DDP production leaf.
 #
 # Run A of the modernization recipe (see PR
-# https://github.com/Biohub/VisCy/pull/428).
+# https://github.com/mehta-lab/VisCy/pull/428).
 #
 # Sibling of train_4gpu.yml. Same experiment_id and W&B/save-dir structure,
 # but composes the MODERNIZED model overlay (nonsat + R1 + EMA + equal LR)
@@ -41,8 +41,6 @@ trainer:
         # the inference path (predict_step uses _inference_generator which
         # prefers EMA when available).
         monitor: loss/validate_ema
-        filename: "epoch={epoch}-step={step}-loss={loss/validate_ema:.3f}"
-        auto_insert_metric_name: false
         every_n_epochs: 1
         save_top_k: 4
         save_last: true

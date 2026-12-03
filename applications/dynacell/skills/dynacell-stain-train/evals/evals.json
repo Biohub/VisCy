@@ -30,7 +30,7 @@
     {
       "id": 3,
       "prompt": "My FNet3D training job was killed by the cluster after two days. How do I continue it, and then use the model?",
-      "expected_output": "Resumes the same run with dynacell fit -c fit.yml --ckpt_path pointing at last.ckpt, then predicts with dynacell-stain-predict using model.init_args.ckpt_path and evaluates held-out data with dynacell-stain-eval.",
+      "expected_output": "Resumes the same run with dynacell fit -c fit.yml --ckpt_path pointing at last.ckpt, then predicts with dynacell-stain using model.init_args.ckpt_path and evaluates held-out data with dynacell-stain-eval.",
       "files": [],
       "expectations": [
         "The agent resumes with the top-level --ckpt_path set to the run's last.ckpt.",
