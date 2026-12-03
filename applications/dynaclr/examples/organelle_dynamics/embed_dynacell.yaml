@@ -2,14 +2,12 @@
 # The agent resolves paths and calculates hashes from supplied files.
 schema_version: 1
 root: .  # TODO: Set the base directory for relative input paths.
-model_family: dynacell
-inference_recipe: training
-# TODO: Select the checkpoint for the requested marker and representation.
-checkpoint: models/selected_representation.ckpt
-# TODO (agent): Calculate SHA-256 from the checkpoint file.
-checkpoint_sha256: replace-with-checkpoint-sha256
-# TODO: Supply the matching model and image preprocessing recipe.
-training_config: models/selected_training_config.yaml
+model_family: dynaclr
+inference_recipe: paper
+# Default: DynaCLR-2D-MIP-BagOfChannels, epoch 105, step 84800. Set the local path.
+checkpoint: models/epoch=105-step=84800.ckpt
+# Verify the downloaded checkpoint against this release digest.
+checkpoint_sha256: e409a5a079aace593f50c4e8f652aabd1f408670adc6989514f0fe996de242df
 # TODO: Supply the canonical cell table, or replace cell_index with labels using CONTRACT.md.
 cell_index: cells.parquet
 # TODO (agent): Record checkpoint, preprocessing and features/projections identity.
@@ -21,6 +19,6 @@ predict:
   batch_size: 32
   num_workers: 0
   precision: 32-true
-  embedding_key: features  # TODO: Confirm features or the trained projections representation.
-# Select projections only when the requested representation uses a trained projection head.
-# Use model_family: dynaclr and inference_recipe: paper for the verified paper encoder.
+  embedding_key: features  # The paper encoder exports features.
+# For a different representation checkpoint, set model_family: dynacell and inference_recipe: training.
+# Supply its training_config, local checkpoint path, expected SHA-256, and matching embedding_key.
