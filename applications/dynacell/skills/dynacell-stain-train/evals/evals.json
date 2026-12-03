@@ -41,7 +41,7 @@
     },
     {
       "id": 4,
-      "prompt": "I can read this skill over MCP but this client has no shell access. Train a membrane model on my data.",
+      "prompt": "I can read this skill through Biohub MCP but this client has no shell access. Train a membrane model on my data.",
       "expected_output": "Explains that MCP serves instructions only and that training runs in the user's own GPU environment, then gives the install, data preparation and fit commands for the user to run.",
       "files": [],
       "expectations": [
