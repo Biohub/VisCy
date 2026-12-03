@@ -89,8 +89,6 @@ def split_embeddings(
     """
     import anndata as ad
 
-    from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
-
     if hasattr(ad, "settings") and hasattr(ad.settings, "allow_write_nullable_strings"):
         ad.settings.allow_write_nullable_strings = True
 
@@ -136,6 +134,8 @@ def _require_obs_columns(adata, columns: list[str]) -> None:
 
 def _write_flat(adata, output_dir: Path, *, group_by: str, prefix_by: str | None) -> list[Path]:
     """Write one zarr per ``group_by`` value under ``output_dir`` (flat layout)."""
+    from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
+
     _require_obs_columns(adata, [c for c in (group_by, prefix_by) if c])
 
     groups = adata.obs[group_by].unique().tolist()
@@ -171,6 +171,8 @@ def _write_dataset_centric(
     datasets_root: str | Path,
 ) -> list[Path]:
     """Route each (experiment, marker) group into the dataset-centric tree."""
+    from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
+
     if not (model_family and run and ckpt_name):
         raise ValueError("--route-by-dataset requires --model-family, --run, and --ckpt-name.")
     _require_obs_columns(adata, ["experiment", "marker"])
@@ -183,7 +185,7 @@ def _write_dataset_centric(
         out_path = embedding_store(str(dataset), model_family, run, ckpt_name, str(marker), datasets_root=datasets_root)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         click.echo(f"  Writing {dataset}/{marker}: {adata_group.n_obs} cells → {out_path}")
-        adata_group.write_zarr(out_path)
+        write_anndata_zarr(adata_group, out_path)
         written.append(out_path)
     return written
 

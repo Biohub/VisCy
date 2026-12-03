@@ -12,6 +12,7 @@ import pytest
 
 from dynaclr.evaluation.paths import embedding_store
 from dynaclr.evaluation.split_embeddings import split_embeddings
+from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
 
 MF = "DynaCLR-2D-MIP-BagOfChannels"
 RUN = "2d-mip-fix-shuffler"
@@ -34,7 +35,7 @@ def _combined_zarr(tmp_path):
     )
     adata = ad.AnnData(X=np.random.default_rng(0).random((len(rows), 4), dtype=np.float32), obs=obs)
     path = tmp_path / "embeddings.zarr"
-    adata.write_zarr(path)
+    write_anndata_zarr(adata, path)
     return path
 
 

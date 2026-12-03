@@ -22,6 +22,8 @@
 #   $16 focus_channel   (optional) channel whose focus_slice centers --z-window
 #   $17 z_focus_offset  (optional) fraction of --z-window below focus (default 0.3)
 #   $18 reference_pixel_size_z_um (optional) model Z sampling in microns per slice
+#   $19 yx_patch_size  (optional) comma-separated final patch size, e.g. 224,224
+# Optional DYNACLR_ELIGIBILITY environment path is forwarded as --eligibility.
 #
 #SBATCH --job-name=dynaclr_predict
 #SBATCH --nodes=1
@@ -56,7 +58,7 @@ Z_WINDOW="${15:-}"
 FOCUS_CHANNEL="${16:-}"
 Z_FOCUS_OFFSET="${17:-}"
 REFERENCE_PIXEL_SIZE_Z_UM="${18:-}"
-
+YX_PATCH_SIZE="${19:-}"
 CKPT_FLAG=()
 if [ -n "$CHECKPOINT" ]; then
   CKPT_FLAG=(--checkpoint "$CHECKPOINT")
@@ -81,6 +83,13 @@ if [ -n "$MARKERS" ]; then
 fi
 
 PREDICT_FLAG=()
+if [ -n "${DYNACLR_ELIGIBILITY:-}" ]; then
+  _ELIGIBILITY_PATH="$DYNACLR_ELIGIBILITY"
+  if [[ "$_ELIGIBILITY_PATH" != /* ]]; then
+    _ELIGIBILITY_PATH="$WORKSPACE_DIR/$_ELIGIBILITY_PATH"
+  fi
+  PREDICT_FLAG+=(--eligibility "$_ELIGIBILITY_PATH")
+fi
 if [ -n "$Z_START" ] || [ -n "$Z_END" ]; then
   if [ -z "$Z_START" ] || [ -z "$Z_END" ]; then
     echo "Both z_start and z_end are required." >&2
@@ -109,8 +118,18 @@ fi
 if [ -n "$Z_FOCUS_OFFSET" ]; then
   PREDICT_FLAG+=(--z-focus-offset "$Z_FOCUS_OFFSET")
 fi
+if [ -n "$YX_PATCH_SIZE" ]; then
+  IFS=',' read -ra _YX <<< "$YX_PATCH_SIZE"
+  if [ "${#_YX[@]}" -ne 2 ]; then
+    echo "yx_patch_size must contain two comma-separated integers." >&2
+    exit 2
+  fi
+  PREDICT_FLAG+=(--yx-patch-size "${_YX[0]}" "${_YX[1]}")
+fi
 
-srun uv run --project "$WORKSPACE_DIR" dynaclr predict-batch \
+RUNNER=(uv run --project "$WORKSPACE_DIR" dynaclr predict-batch)
+
+srun "${RUNNER[@]}" \
   -c "$COLLECTION" \
   --model-family "$MODEL_FAMILY" \
   --run "$RUN" \

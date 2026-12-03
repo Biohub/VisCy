@@ -27,11 +27,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import zarr
+from dynaclr.visualization.compare_pca_rgb_cli import _build_dynaclr
+from dynaclr.visualization.occlusion_overlay import make_embed_fn
 from iohub.ngff import open_ome_zarr
 from scipy import ndimage as ndi
 
-from dynaclr.visualization.compare_pca_rgb_cli import _build_dynaclr
-from dynaclr.visualization.occlusion_overlay import make_embed_fn
 from viscy_utils.visualization.occlusion import occlusion_saliency, saliency_to_rgb
 
 # ── CONFIG — edit these ────────────────────────────────────────────────────────
