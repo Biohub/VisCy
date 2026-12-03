@@ -11,13 +11,23 @@ of cell-state dynamics.
 
 ## Agent skills
 
-| Installed skill | Terminal command | Task |
-| --- | --- | --- |
-| [`$dynacell-embed`](skills/dynacell-embed/SKILL.md) | `dynacell embed` | Extract raw cell embeddings |
-| [`$dynacell-phenotype`](skills/dynacell-phenotype/SKILL.md) | `dynacell phenotype` | Compare populations with matched controls |
-| [`$dynacell-stain`](skills/dynacell-stain/SKILL.md) | `dynacell predict` | Predict fluorescence from phase images |
-| [`$dynacell-stain-eval`](skills/dynacell-stain-eval/SKILL.md) | `dynacell evaluate` | Compare predicted and measured fluorescence |
-| [`$dynacell-stain-train`](skills/dynacell-stain-train/SKILL.md) | `dynacell fit` | Train or fine-tune a staining model |
+| Installed skill | Terminal command | Task | Assumptions |
+| --- | --- | --- | --- |
+| [`$dynacell-embed`](skills/dynacell-embed/SKILL.md) | `dynacell embed` | Extract raw cell embeddings | Calibrated HCS OME-Zarr, coordinates or supported nuclear labels, and readable weights. The default paper recipe needs focus and normalization metadata. |
+| [`$dynacell-phenotype`](skills/dynacell-phenotype/SKILL.md) | `dynacell phenotype` | Compare populations with matched controls | Raw vectors share one feature space. The default needs variable matched controls at each analyzed timepoint. |
+| [`$dynacell-stain`](skills/dynacell-stain/SKILL.md) | `dynacell predict` | Predict fluorescence from phase images | Reconstructed quantitative phase, model-specific Z depth, normalization statistics, and a compatible NVIDIA GPU. |
+| [`$dynacell-stain-eval`](skills/dynacell-stain-eval/SKILL.md) | `dynacell evaluate` | Compare predicted and measured fluorescence | Predicted and held-out fluorescence volumes match by position, timepoint, and target channel. |
+| [`$dynacell-stain-train`](skills/dynacell-stain-train/SKILL.md) | `dynacell fit` | Train or fine-tune a staining model | Paired phase and fluorescence images, separate training and validation positions, and sufficient GPU memory. |
+
+**Run a demo.** Start with the [staining input guide](skills/dynacell-stain/references/inputs.md#public-dynacell-data) for the public test archive.
+Follow the [staining setup](skills/dynacell-stain/references/setup.md) and [checkpoint inventory](skills/dynacell-stain/references/checkpoints.md).
+Test one position first. Use its measured fluorescence for [staining evaluation](skills/dynacell-stain-eval/SKILL.md).
+
+For embedding and phenotype analysis, follow the [commands and configuration templates](../dynaclr/examples/organelle_dynamics/README.md).
+Supply the image and cell inputs or start phenotype directly with raw AnnData Zarr.
+The templates require local paths, control assignments, and experimental times.
+A successful full phenotype comparison produces PCA, UMAP, population MMD², and witness plots in PNG and PDF.
+
 
 
 Virtual staining predicts fluorescence-like images of cell structures from
