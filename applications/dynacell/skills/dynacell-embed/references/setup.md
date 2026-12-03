@@ -6,32 +6,33 @@ If the client cannot execute commands, provide the completed configuration and c
 Do not claim execution without tool results.
 This skill calls no Biohub tools.
 
-Use VisCy runtime commit `8d33fa12788477eea6a94e4a4eb7352f66cc2bdb` from `https://github.com/Biohub/VisCy.git`.
-This commit contains the tested commands and CELL-DINO local-file requirement.
-Reuse an existing checkout at that commit when available.
-Otherwise, create a separate checkout without changing the user's current branch:
+## Check the local environment
+
+Use the same runtime for DynaCLR and CELL-DINO. Select the checkpoint in the [embedding configuration](configuration.md).
+Run this check in the environment that will process the images:
+
+```bash
+dynacell embed --help
+```
+
+Check that the command lists `--config` and `--output`.
+Reuse the environment if it supports the selected recipe and its dependencies.
+Verify the recipe on a small input before a full run.
+Record the installed DynaCell version with the run. For a source checkout, record its Git commit.
+
+## Install the tested runtime if needed
+
+If the command or recipe is unavailable, use this tested VisCy snapshot in a separate checkout:
 
 ```bash
 git clone https://github.com/Biohub/VisCy.git viscy-profiler
 cd viscy-profiler
 git checkout --detach 8d33fa12788477eea6a94e4a4eb7352f66cc2bdb
-```
-
-Record the actual checkout commit with the run.
-This version currently belongs to PR #540; it is not a published release.
-
-Run from that checkout's root:
-
-```bash
-git rev-parse HEAD
 uv sync --locked --package dynacell --extra profiler
 source .venv/bin/activate
-dynacell --help
+dynacell embed --help
+git rev-parse HEAD
 ```
-
-`uv sync` installs software dependencies; it does not supply model checkpoints or experimental data.
-Use the model's compatible hardware and sufficient storage for the selected dataset.
-Run a small input validation before full inference.
 
 Read relative skill references through the same resource mechanism used for `SKILL.md`.
 For MCP delivery, resolve them beneath `skill://dynacell-embed/`.
