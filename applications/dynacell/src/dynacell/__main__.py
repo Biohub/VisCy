@@ -126,10 +126,12 @@ def _inject_external_configs(argv: list[str]) -> list[str]:
 
 def main_cli():
     """Console script entry point for ``dynacell`` command."""
-    if len(sys.argv) >= 2 and sys.argv[1] in {"embed", "phenotype"}:
+    if len(sys.argv) >= 2 and sys.argv[1] in {"embed", "phenotype", "normalize", "plot"}:
         # Execute the owning application's CLI without importing across apps.
-        if importlib.util.find_spec("dynaclr") is None:
-            print("Install profiling dependencies: pip install 'dynacell[profiler]'", file=sys.stderr)
+        if any(importlib.util.find_spec(package) is None for package in ("dynaclr", "anndata", "umap")):
+            print(
+                "Install profiling dependencies: uv sync --locked --package dynacell --extra profiler", file=sys.stderr
+            )
             raise SystemExit(1)
         os.execv(
             sys.executable,

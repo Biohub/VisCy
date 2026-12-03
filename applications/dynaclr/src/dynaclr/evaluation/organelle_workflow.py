@@ -7,6 +7,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from importlib import metadata
 from pathlib import Path
 
 import anndata as ad
@@ -486,6 +487,29 @@ def analyze(data, m, output, *, plot_only=False):
     return settings
 
 
+def _runtime_provenance():
+    source = Path(__file__).resolve()
+    revision = None
+    try:
+        # Installed wheels can live inside another project's checkout.
+        subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", source.name],
+            cwd=source.parent,
+            check=True,
+            capture_output=True,
+        )
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=source.parent, stderr=subprocess.DEVNULL, text=True
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        pass
+    try:
+        version = metadata.version("dynaclr")
+    except metadata.PackageNotFoundError:
+        version = None
+    return {"git_revision": revision, "dynaclr_version": version}
+
+
 def run(manifest, output, stage):
     # AnnData's installed writer predates pandas Arrow-string inference.
     with pd.option_context("future.infer_string", False):
@@ -576,7 +600,7 @@ def _run(manifest, output, stage):
         cohort="supplied observations" if requested_stage == "embed" else "all treated observations",
         sampling_unit=settings.get("sampling_unit", "observation"),
         interval="subsampling stability; not biological replicate confidence",
-        git_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        **_runtime_provenance(),
     )
     (output / "provenance.json").write_text(json.dumps(provenance, indent=2))
     (output / "artifacts.json").write_text(json.dumps(sorted(p.name for p in output.iterdir()), indent=2))
