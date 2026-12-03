@@ -51,6 +51,7 @@ def test_cli_config_aliases_run_same_workflow(normalization_data, tmp_path, monk
 
     from dynaclr.evaluation.organelle_workflow import main
 
+    monkeypatch.chdir(tmp_path)
     normalization_data.write_zarr(tmp_path / "raw.zarr")
     config = tmp_path / "my-experiment.yml"
     config.write_text(
@@ -154,7 +155,10 @@ def normalization_data():
             )
         )
     with pd.option_context("future.infer_string", False):
-        return ad.AnnData(np.concatenate(arrays), obs=pd.concat(frames, ignore_index=True))
+        obs = pd.concat(frames, ignore_index=True)
+        for column in obs.select_dtypes(include="string"):
+            obs[column] = obs[column].astype(object)
+        return ad.AnnData(np.concatenate(arrays), obs=obs)
 
 
 @pytest.mark.parametrize("mode", ["per_timepoint", "pooled"])

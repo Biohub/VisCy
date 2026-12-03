@@ -25,11 +25,9 @@ cell_index: cells.parquet
 # Reuse this identity in phenotype.
 feature_space: replace-with-checkpoint-preprocessing-and-output-identity
 control_label: uninfected  # TODO: Confirm the exact control value in the perturbation column.
-# Optional runtime settings; adjust batch_size and num_workers for available hardware.
+# For the paper recipe, adjust batch_size for available hardware.
 predict:
   batch_size: 32
-  num_workers: 0
-  precision: 32-true
   embedding_key: features  # The paper encoder exports features.
 # For a different representation checkpoint, set model_family: dynacell and inference_recipe: training.
 # Supply its training_config, local checkpoint path, expected SHA-256, and matching embedding_key.

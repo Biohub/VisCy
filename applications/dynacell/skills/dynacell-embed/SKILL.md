@@ -6,7 +6,7 @@ description: Extract raw cell embeddings from microscopy images with user-provid
 Read [local execution](references/setup.md) and the [input contract](references/inputs.md).
 Use the [configuration examples](references/configuration.md) for the selected checkpoint family.
 Default to the DynaCLR-2D-MIP-BagOfChannels paper encoder unless the user selects another model.
-Use a supplied local checkpoint or download the matching file from an accessible Hugging Face release.
+Ask for the local DynaCLR checkpoint path. Users with release access can supply their downloaded weights.
 Verify the default file against the release digest in the configuration example before inference.
 Use a supplied configuration, or complete the matching template from available files and user-provided facts.
 Resolve TODO fields before execution; ask only for missing paths, model choices or experimental facts.

@@ -95,10 +95,3 @@ The [verification report](verification/README.md) describes component tests, not
 The full phenotype run writes four plot types as PNG and PDF: PCA, UMAP, population MMD², and per-cell MMD witness scores.
 The witness plot shows well conditions at each timepoint. Black bars mark condition medians.
 Phenotype writes per-cell MMD witness scores separately from classifier predictions. Temporal alignment remains outside these skills.
-
-## Biohub MCP
-
-These skills are written for [Biohub MCP](https://docs.biohub.ai/biohub-mcp/overview).
-The `embed` and `phenotype` folders contain their own references, license notices and eval cases.
-YAML examples live inside Markdown for MCP text delivery.
-The MCP server serves instructions; commands run in the user's execution environment.

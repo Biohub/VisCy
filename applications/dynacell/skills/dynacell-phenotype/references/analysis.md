@@ -21,6 +21,16 @@ Required observation fields:
 | `hours_post_perturbation` | Actual experimental time in hours. |
 
 For external vector tables, align vectors and metadata by explicit observation keys before writing AnnData Zarr.
+With pandas 3 and AnnData 0.12.6, convert string columns before writing aligned metadata:
+
+```python
+with pd.option_context("future.infer_string", False):
+    obs = obs.copy()
+    for column in obs.select_dtypes(include="string"):
+        obs[column] = obs[column].astype(object)
+    obs.index = pd.Index(obs.index.to_numpy(dtype=str), dtype=object)
+    ad.AnnData(X=vectors, obs=obs).write_zarr("raw.zarr")
+```
 Use `columns` for source-to-canonical names and `metadata` only for constants in missing fields.
 When timing is absent, derive it from `t * interval_minutes / 60 + first_frame_hpi` using supplied experimental facts.
 Request missing control assignments, experiment identities and timing.
