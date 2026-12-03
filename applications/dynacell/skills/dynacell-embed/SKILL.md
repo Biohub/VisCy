@@ -1,5 +1,5 @@
 ---
-name: embed
+name: dynacell-embed
 description: Extract raw cell embeddings from microscopy images with user-provided CELL-DINO or compatible DynaCell/DynaCLR checkpoints. Use for image inference, not analysis of existing embeddings or model training.
 ---
 

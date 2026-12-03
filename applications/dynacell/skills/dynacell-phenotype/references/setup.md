@@ -34,7 +34,7 @@ Use the model's compatible hardware and sufficient storage for the selected data
 Run a small input validation before full inference.
 
 Read relative skill references through the same resource mechanism used for `SKILL.md`.
-For MCP delivery, resolve them beneath `skill://embed/`.
+For MCP delivery, resolve them beneath `skill://dynacell-phenotype/`.
 Save YAML code blocks as files in the user's working directory before passing them to the CLI.
 Do not assume resource text already exists as local files.
 Use any configuration filename and a new output directory for each run.

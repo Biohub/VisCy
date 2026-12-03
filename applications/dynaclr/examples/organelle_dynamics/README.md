@@ -74,8 +74,8 @@ It skips environment synchronization; the default instructions do not require it
 
 | File or folder | Purpose |
 | --- | --- |
-| [embed/SKILL.md](../../skills/embed/SKILL.md) | Agent instructions for checkpoint selection and image preprocessing. |
-| [phenotype/SKILL.md](../../skills/phenotype/SKILL.md) | Agent instructions for control normalization, UMAP and MMD. |
+| [$dynacell-embed](../../../dynacell/skills/dynacell-embed/SKILL.md) | Agent instructions for checkpoint selection and image preprocessing. |
+| [$dynacell-phenotype](../../../dynacell/skills/dynacell-phenotype/SKILL.md) | Agent instructions for control normalization, UMAP and MMD. |
 | [CONTRACT.md](CONTRACT.md) | Input fields, normalization rules and output formats. |
 | [dynacell CLI](../../../dynacell/src/dynacell/__main__.py) | Routes `embed` and `phenotype` to the workflow runner. |
 | [organelle_workflow.py](../../src/dynaclr/evaluation/organelle_workflow.py) | Command entry point, metadata checks, classifier calls and plotting. |

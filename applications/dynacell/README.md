@@ -1,5 +1,15 @@
 # DynaCell
 
+## Agent skills
+
+| Installed skill | Terminal command | Task |
+| --- | --- | --- |
+| [`$dynacell-embed`](skills/dynacell-embed/SKILL.md) | `dynacell embed` | Extract raw cell embeddings |
+| [`$dynacell-phenotype`](skills/dynacell-phenotype/SKILL.md) | `dynacell phenotype` | Compare populations with matched controls |
+| [`$dynacell-stain`](skills/dynacell-stain/SKILL.md) | `dynacell predict` | Predict fluorescence from phase images |
+| [`$dynacell-stain-eval`](skills/dynacell-stain-eval/SKILL.md) | `dynacell evaluate` | Compare predicted and measured fluorescence |
+| [`$dynacell-stain-train`](skills/dynacell-stain-train/SKILL.md) | `dynacell fit` | Train or fine-tune a staining model |
+
 **An evaluation framework for dynamic 3D virtual staining of live cells.**
 
 Virtual staining predicts fluorescence-like images of cell structures from
