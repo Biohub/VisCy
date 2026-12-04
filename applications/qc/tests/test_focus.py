@@ -1,6 +1,5 @@
 """Tests for focus slice QC metric."""
 
-import numpy as np
 import pytest
 from iohub import open_ome_zarr
 from iohub.core.config import TensorStoreConfig
@@ -150,15 +149,9 @@ def test_audit_focus_slice_flags_edge_indices(temporal_hcs_dataset):
     assert summary["valid_focus"]["min"] == 4 and summary["valid_focus"]["max"] == 6
 
 
-def test_audit_focus_slice_2d_never_flags(tmp_path):
+def test_audit_focus_slice_2d_never_flags(focus2d_hcs_dataset):
     """A 2D acquisition (Z=1) trivially focuses at slice 0 — nothing is flagged."""
-    zarr_path = tmp_path / "focus2d.zarr"
-    dataset = open_ome_zarr(zarr_path, layout="hcs", mode="w", channel_names=["Phase"])
-    rng = np.random.default_rng(0)
-    for fov in ("0", "1"):
-        pos = dataset.create_position("A", "1", fov)
-        pos.create_image("0", rng.random((3, 1, 1, 32, 32)).astype(np.float32), chunks=(1, 1, 1, 32, 32))
-    dataset.close()
+    zarr_path = focus2d_hcs_dataset
     _write_focus_per_timepoint(zarr_path, "Phase", {"A/1/0": [0, 0, 0], "A/1/1": [0, 0, 0]})
 
     summary = audit_focus_slice(zarr_path, "Phase")
