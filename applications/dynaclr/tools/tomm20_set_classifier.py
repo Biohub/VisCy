@@ -94,17 +94,16 @@ def load_config(path):
     cfg = yaml.safe_load(Path(path).read_text())
     config_file = Path(path).resolve()
     cfg["config_path"] = str(config_file)
-    for key in (
-        "fig_root",
-        "labels",
-        "attempt13_manifest",
-        "crop_helpers",
-        "pinned_root",
-        "hydra_config_dir",
-        "fig_dir",
-    ):
+    for key in ("fig_root", "labels", "attempt13_manifest", "crop_helpers", "hydra_config_dir"):
         cfg[key] = str((config_file.parent / cfg[key]).resolve())
-    cfg["run"]["log_dir"] = str((config_file.parent / cfg["run"]["log_dir"]).resolve())
+    pinned = os.environ.get("SET_CLASSIFIER_ROOT")
+    cfg["pinned_root"] = str(
+        (Path(pinned).expanduser() if pinned else config_file.parent / cfg["pinned_root"]).resolve()
+    )
+    work_dir = (config_file.parent / cfg["work_dir"]).resolve()
+    cfg["work_dir"] = str(work_dir)
+    cfg["fig_dir"] = str((work_dir / cfg["fig_dir"]).resolve())
+    cfg["run"]["log_dir"] = str((work_dir / cfg["run"]["log_dir"]).resolve())
     return cfg
 
 
@@ -1082,6 +1081,7 @@ class Runner:
         job["dir"].mkdir(parents=True, exist_ok=True)
         tag = "smoke_" if self.root.name == "smoke" else ""
         log = Path(self.cfg["run"]["log_dir"]) / f"{self.cfg['run']['log_prefix']}_{tag}{job['name']}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
         start = time.time()
         with open(log, "w") as fh:
             proc = subprocess.Popen(job["cmd"], env=self.env, cwd=job["dir"], stdout=fh, stderr=subprocess.STDOUT)
@@ -3587,7 +3587,7 @@ def report(cfg):
     fig_dir = Path(cfg["fig_dir"])
     analysis, figures = work / "analysis", work / "figures"
     pinned = source_shas(cfg)
-    fig_dir.mkdir(exist_ok=False)
+    fig_dir.mkdir(parents=True, exist_ok=False)
     for sub in ["code", "source_data", "pages"]:
         (fig_dir / sub).mkdir()
     for name in [

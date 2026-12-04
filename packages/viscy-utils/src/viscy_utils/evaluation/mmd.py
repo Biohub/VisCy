@@ -1,11 +1,17 @@
 """Maximum Mean Discrepancy (MMD) with Gaussian RBF kernel and permutation test.
 
-Calculations use CPU by default. Pass a PyTorch device to select another backend.
+Calculations use CUDA when available and otherwise use CPU. Pass a device to override this choice.
 """
 
 import numpy as np
 import torch
 from numpy.typing import NDArray
+
+
+def _resolve_device(device: str | torch.device | None) -> torch.device:
+    if device is None:
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(device)
 
 
 def subsample(X: NDArray, max_n: int | None, rng: np.random.Generator) -> NDArray:
@@ -44,7 +50,7 @@ def _rbf_kernel(A: torch.Tensor, B: torch.Tensor, bandwidth: float) -> torch.Ten
     return _sq_dists(A, B).div_(-2.0 * bandwidth).exp_()
 
 
-def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str | torch.device = "cpu") -> float:
+def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str | torch.device | None = None) -> float:
     """Compute Gaussian RBF bandwidth via the median heuristic.
 
     Subsamples jointly from X and Y, computes all pairwise squared Euclidean
@@ -65,6 +71,7 @@ def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str |
     float
         Bandwidth sigma^2 for the Gaussian RBF kernel.
     """
+    device = _resolve_device(device)
     X = np.asarray(X)
     Y = np.asarray(Y)
     # Draw pooled row indices first and gather only those rows, so the full
@@ -82,7 +89,7 @@ def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str |
 
 
 def compute_mmd_unbiased(
-    X: NDArray, Y: NDArray, bandwidth: float | None = None, *, device: str | torch.device = "cpu"
+    X: NDArray, Y: NDArray, bandwidth: float | None = None, *, device: str | torch.device | None = None
 ) -> float:
     """Compute the unbiased quadratic-time MMD^2 estimator.
 
@@ -104,6 +111,7 @@ def compute_mmd_unbiased(
     float
         Unbiased MMD^2 estimate.
     """
+    device = _resolve_device(device)
     if bandwidth is None:
         bandwidth = median_heuristic(X, Y, device=device)
     Xt = torch.from_numpy(np.asarray(X, dtype=np.float64)).to(device)
@@ -129,7 +137,7 @@ def mmd_permutation_test(
     bandwidth: float | None = None,
     seed: int = 42,
     *,
-    device: str | torch.device = "cpu",
+    device: str | torch.device | None = None,
 ) -> tuple[float, float, NDArray]:
     """MMD^2 with vectorized permutation test for significance.
 
@@ -166,6 +174,7 @@ def mmd_permutation_test(
     null_distribution : NDArray
         Null MMD^2 values from permutations, shape (n_permutations,).
     """
+    device = _resolve_device(device)
     if bandwidth is None:
         bandwidth = median_heuristic(X, Y, device=device)
     n = len(X)
@@ -219,7 +228,7 @@ def witness_function(
     bandwidth: float | None = None,
     chunk_size: int = 500,
     *,
-    device: str | torch.device = "cpu",
+    device: str | torch.device | None = None,
 ) -> NDArray:
     """Evaluate the empirical MMD witness function at query points.
 
@@ -255,6 +264,7 @@ def witness_function(
     NDArray
         Witness scores, shape (q,), float64.
     """
+    device = _resolve_device(device)
     if bandwidth is None:
         bandwidth = median_heuristic(X, Y, device=device)
     Xt = torch.from_numpy(np.asarray(X, dtype=np.float64)).to(device)
