@@ -341,7 +341,7 @@ def fit_percentile_labels(
     else:
         posterior = np.zeros_like(s)
 
-    control_fp = float((c < gate).mean()) if c.size else 0.0
+    control_fp = float((c < gate).mean())
 
     return PercentileLabelResult(
         gate=gate,
