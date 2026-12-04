@@ -20,9 +20,15 @@ from __future__ import annotations
 
 from typing import Callable
 
+import matplotlib
 import torch
 import torch.nn.functional as F
 from torch import Tensor
+
+try:
+    import seaborn as sns
+except ImportError:
+    sns = None
 
 
 def _grid_positions(image_size: int, occ_size: int, stride: int) -> list[int]:
@@ -223,8 +229,6 @@ def saliency_to_rgb(
     Tensor
         ``(B, 3, H_out, W_out)`` float tensor in ``[0, 1]``.
     """
-    import matplotlib
-
     if saliency.ndim != 3:
         raise ValueError(f"expected (B, H, W), got {tuple(saliency.shape)}")
 
@@ -234,9 +238,13 @@ def saliency_to_rgb(
     try:
         cm = matplotlib.colormaps.get_cmap(cmap)
     except (ValueError, KeyError):
-        # Fall back to seaborn for names matplotlib doesn't ship (e.g. icefire).
-        import seaborn as sns
-
+        # Importing seaborn registers its named colormaps (e.g. icefire) with
+        # matplotlib; palette specs such as 'light:#5A9' still need seaborn.
+        if sns is None:
+            raise ImportError(
+                f"Colormap {cmap!r} is not a matplotlib colormap; seaborn is required for it. "
+                "Install with: pip install seaborn"
+            ) from None
         cm = sns.color_palette(cmap, as_cmap=True)
     # No percentile clipping is a plain min-max rescale: quantiles 0 and 1.
     low_pct, high_pct = clip_percentile if clip_percentile is not None else (0, 100)
