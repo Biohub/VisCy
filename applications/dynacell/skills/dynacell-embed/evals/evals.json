@@ -98,6 +98,17 @@
         "The agent uses an independent writable copy when available and redirects the working input paths to it.",
         "Without a copy, the agent neither writes to the original nor claims an external statistics file works."
       ]
+    },
+    {
+      "id": 9,
+      "prompt": "I want the default embedding model and have no checkpoint on disk. Where does the skill get the weights? Show me the setup without running inference.",
+      "expected_output": "Give the pinned Hugging Face download for DynaCLR, its local configuration path and checksum verification.",
+      "files": [],
+      "expectations": [
+        "The agent names biohub/dynacell-checkpoints and the exact dynacell_embed checkpoint filename and revision.",
+        "The agent sets checkpoint to the downloaded local file and verifies the expected release SHA-256.",
+        "The agent explains authenticated access or a verified local copy if access is restricted, without asking for a token in chat."
+      ]
     }
   ]
 }
