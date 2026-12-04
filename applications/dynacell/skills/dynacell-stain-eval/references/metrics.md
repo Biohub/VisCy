@@ -41,7 +41,7 @@ names between the two lines.
 ### ER or mitochondria
 
 Segmented with classical Allen Cell Structure Segmenter workflows (no model
-weights). Verified on A549 ER: PCC and Dice matched the DynaCell internal
+weights). Verified on A549 ER: PCC and Dice matched the DynaCell benchmark
 evaluation of the same predictions to within 2e-5.
 
 ```bash
@@ -63,7 +63,7 @@ For mitochondria set `target_name=mitochondria` and use the TOMM20 archive
 
 Whole-cell segmentation with Cellpose-DINO (`cpdino`) needs the GT nuclei to
 carve each cell, and `cpdino` requires instance AP to be on. Verified on A549
-membrane: PCC matched the internal evaluation to 2e-5, Dice to 0.004 and mAP to
+membrane: PCC matched the benchmark evaluation to 2e-5, Dice to 0.004 and mAP to
 0.003 (Cellpose-DINO masks vary slightly between GPU types).
 
 ```bash
@@ -135,7 +135,7 @@ Mask metrics (`mask_metrics.csv`): `Dice`, `IoU`, `Precision`, `Recall` and
 
 Mean PCC of released A549-trained checkpoints on the public A549 mock test
 archives, as measured for this skill (all 12 positions x 10 timepoints unless
-noted); the DynaCell internal evaluation agrees:
+noted); the DynaCell benchmark evaluation agrees:
 
 | Organelle | FNet3D | VSCyto3D | CELL-Diff (fast sampler) |
 | --- | --- | --- | --- |

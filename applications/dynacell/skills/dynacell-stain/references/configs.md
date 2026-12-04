@@ -3,19 +3,19 @@
 Each block below ran end to end on the public A549 ER test archive
 (`data/biohub-a549/test/SEC61B_mock.ozx`) at the runtime commit in
 [setup](setup.md), and its predictions were compared with the DynaCell
-internal evaluation of the same checkpoint:
+benchmark evaluation of the same checkpoint:
 
 - FNet3D, VSCyto3D and UNeXt2: all 120 FOV x timepoint volumes, mean PCC
   difference below 1e-5.
 - UNetViT3D (2 FOVs, 20 volumes) and Pix2Pix3D (1 FOV, 10 volumes): PCC within
-  5e-6 of the internal evaluation on every volume, and voxel-wise identical to
-  the internal predictions up to float rounding.
+  5e-6 of the benchmark evaluation on every volume, and voxel-wise identical to
+  the benchmark predictions up to float rounding.
 - CELL-Diff: matched on the mean (0.705 vs 0.707 on 10 volumes); single
   volumes vary because the model samples noise.
 
 Every released checkpoint (68, all families, train sets and organelles) loads
 into the matching block below with strict key matching. Only the A549 ER and
-membrane predictions were compared with the internal evaluation.
+membrane predictions were compared with the benchmark evaluation.
 
 Save the block as `predict.yml` in the user's working directory and fill every
 `TODO`. Run it with:
