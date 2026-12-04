@@ -21,6 +21,11 @@ try:
 except ImportError:
     ts = None
 
+try:
+    from viscy_transforms import BatchedChannelWiseZReductiond, BatchedZoomd
+except ImportError:
+    BatchedChannelWiseZReductiond = BatchedZoomd = None
+
 import torch
 from iohub.core.config import TensorStoreConfig
 from iohub.ngff import ImageArray, Position, open_ome_zarr
@@ -615,6 +620,11 @@ class TripletDataModule(HCSDataModule):
         """
         if num_workers > 1:
             warnings.warn("Using more than 1 thread worker will likely degrade performance.")
+        if BatchedZoomd is None and (reference_pixel_size is not None or z_reduction is not None):
+            raise ImportError(
+                "viscy-transforms is required for pixel-size rescaling and Z reduction in TripletDataModule. "
+                "Install with: pip install 'viscy-data[triplet]'"
+            )
         if (z_range is None) == (z_extraction_window is None):
             raise ValueError("Provide exactly one of 'z_range' or 'z_extraction_window'.")
         if z_extraction_window is not None and z_extraction_window <= 0:
@@ -712,9 +722,8 @@ class TripletDataModule(HCSDataModule):
                 f"Extracting {self.initial_yx_patch_size} px patches "
                 f"and resizing to {final_yx_patch_size} px."
             )
+        zoom_target: list[MapTransform] | None = None
         if reference_pixel_size_z_um is not None:
-            from viscy_transforms import BatchedZoomd
-
             # TripletDataset extracts an even-width centered YX window. Preserve
             # that native shape for a Z-only resize; when XY normalization is
             # also enabled, combine both operations into one exact resize.
@@ -723,29 +732,20 @@ class TripletDataModule(HCSDataModule):
                 if reference_pixel_size is not None
                 else tuple(2 * (size // 2) for size in self.initial_yx_patch_size)
             )
-            pre_augmentation_transforms.append(
-                BatchedZoomd(
-                    keys=list(self.source_channel),
-                    scale_factor=None,
-                    size=(z_extraction_window, *target_yx),
-                    mode="nearest-exact",
-                )
-            )
+            zoom_target, zoom_size = pre_augmentation_transforms, (z_extraction_window, *target_yx)
         elif reference_pixel_size is not None:
-            from viscy_transforms import BatchedZoomd
-
-            post_augmentation_transforms.append(
+            zoom_target, zoom_size = post_augmentation_transforms, (extraction_width, *final_yx_patch_size)
+        if zoom_target is not None:
+            zoom_target.append(
                 BatchedZoomd(
                     keys=list(self.source_channel),
                     scale_factor=None,
-                    size=(extraction_width, *final_yx_patch_size),
+                    size=zoom_size,
                     mode="nearest-exact",
                 )
             )
 
         if z_reduction is not None:
-            from viscy_transforms import BatchedChannelWiseZReductiond
-
             labelfree_keys = [ch for ch in self.source_channel if parse_channel_name(ch)["channel_type"] == "labelfree"]
             mip_keys = [ch for ch in self.source_channel if ch not in labelfree_keys]
             _logger.info(
