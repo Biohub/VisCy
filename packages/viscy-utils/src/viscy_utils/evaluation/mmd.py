@@ -40,7 +40,8 @@ def _rbf_kernel(A: torch.Tensor, B: torch.Tensor, bandwidth: float) -> torch.Ten
     torch.Tensor
         Kernel matrix, shape (n, m).
     """
-    return torch.exp(-_sq_dists(A, B) / (2.0 * bandwidth))
+    # In place on the distance buffer so only one (n, m) tensor is live.
+    return _sq_dists(A, B).div_(-2.0 * bandwidth).exp_()
 
 
 def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str | torch.device = "cpu") -> float:
