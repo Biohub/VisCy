@@ -745,15 +745,23 @@ class TripletDataModule(HCSDataModule):
 
         if z_reduction is not None:
             labelfree_keys = [ch for ch in self.source_channel if parse_channel_name(ch)["channel_type"] == "labelfree"]
-            mip_keys = [ch for ch in self.source_channel if ch not in labelfree_keys]
+            if labelfree_keys:
+                mip_keys = [ch for ch in self.source_channel if ch not in labelfree_keys]
+                center_keys = labelfree_keys
+            else:
+                # No channel is label-free: ``z_reduction`` applies to every channel.
+                # ``labelfree_keys=None`` makes the transform use ``default_strategy``;
+                # an empty list would max-project every channel instead.
+                mip_keys = list(self.source_channel) if z_reduction == "mip" else []
+                center_keys = list(self.source_channel) if z_reduction == "center" else []
             _logger.info(
                 f"Z-reduction enabled (default_strategy={z_reduction}): collapsing z_range to 1 slice. "
-                f"MIP channels={mip_keys}, center-slice channels={labelfree_keys}."
+                f"MIP channels={mip_keys}, center-slice channels={center_keys}."
             )
             post_augmentation_transforms.append(
                 BatchedChannelWiseZReductiond(
                     keys=list(self.source_channel),
-                    labelfree_keys=labelfree_keys,
+                    labelfree_keys=labelfree_keys or None,
                     default_strategy=z_reduction,
                     allow_missing_keys=True,
                 )

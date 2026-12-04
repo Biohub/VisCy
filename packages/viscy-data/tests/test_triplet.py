@@ -375,6 +375,34 @@ def test_datamodule_z_reduction(preprocessed_hcs_dataset, tracks_hcs_dataset, z_
                 )
 
 
+@mark.parametrize("z_reduction", ["mip", "center"])
+def test_z_reduction_fallback_without_labelfree_channel(preprocessed_hcs_dataset, tracks_hcs_dataset, z_reduction):
+    """With no label-free source channel, ``z_reduction`` picks the strategy for every channel."""
+    z_range = (4, 9)
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = [ch for ch in dataset.channel_names if parse_channel_name(ch)["channel_type"] != "labelfree"]
+    assert channel_names, "fixture must contain at least one non-label-free channel"
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=channel_names,
+        z_range=z_range,
+        initial_yx_patch_size=(32, 32),
+        final_yx_patch_size=(32, 32),
+        num_workers=0,
+        batch_size=4,
+        return_negative=True,
+        z_reduction=z_reduction,
+    )
+    dm.setup(stage="fit")
+    center = (z_range[1] - z_range[0]) // 2
+    batch = next(iter(dm.train_dataloader()))
+    raw = batch["anchor"].clone()
+    dm.on_after_batch_transfer(batch, 0)
+    expected = raw.amax(dim=2, keepdim=True) if z_reduction == "mip" else raw[:, :, center : center + 1]
+    assert torch.equal(batch["anchor"], expected)
+
+
 def test_z_reduction_runs_on_normalized_stack(preprocessed_hcs_dataset, tracks_hcs_dataset):
     """Z-reduction must run after normalization (production order: normalize -> reduce).
 
