@@ -238,8 +238,7 @@ class PercentileLabelResult:
     dense. The negative cut sits at ``negative_quantile`` — low on the control
     distribution, marking where control mass actually begins — because the
     perturbed scores typically die out well before the control's *upper* tail; a
-    mirrored ``1 - control_fp_target`` cut would label almost nothing (measured:
-    39 of 29,652 cells on 04_14 SEC61B).
+    mirrored ``1 - control_fp_target`` cut would label almost nothing.
 
     Cells between the two cuts resemble neither reference confidently and are
     left unlabeled. That band matters: the perturbed histogram is continuous
@@ -293,7 +292,7 @@ def fit_percentile_labels(
     control false-positive rate. ``neg_gate`` sits low on the control
     distribution — where control mass begins — because perturbed scores usually
     die out before the control's upper tail, so a mirrored ``1 - target`` cut
-    labels almost nothing (measured: 39 of 29,652 cells on 04_14 SEC61B).
+    labels almost nothing.
 
     The middle band matters: the perturbed score distribution is usually
     continuous across ``gate`` with no valley there, so labeling everything above
