@@ -169,32 +169,3 @@ def control_reference_stats(
         )
 
     return references
-
-
-def control_reference_stats_multi(
-    adata: ad.AnnData,
-    *,
-    bin_hours: tuple[float, ...] = (1.0, 2.0),
-    **kwargs,
-) -> dict[float, dict[str, ControlReference]]:
-    """Compute control-reference statistics at several bin widths.
-
-    Convenience wrapper that runs :func:`control_reference_stats` for each bin
-    width and keys the result by bin width, so a caller can pick 1 h or 2 h
-    bins from one call.
-
-    Parameters
-    ----------
-    adata : ad.AnnData
-        Embeddings, as for :func:`control_reference_stats`.
-    bin_hours : tuple[float, ...], optional
-        Bin widths to compute, by default ``(1.0, 2.0)``.
-    **kwargs
-        Forwarded to :func:`control_reference_stats`.
-
-    Returns
-    -------
-    dict[float, dict[str, ControlReference]]
-        ``{bin_hours: {plate: ControlReference}}``.
-    """
-    return {bh: control_reference_stats(adata, bin_hours=bh, **kwargs) for bh in bin_hours}

@@ -6,7 +6,6 @@ import pytest
 from viscy_utils.evaluation.control_normalization import (
     ControlReference,
     control_reference_stats,
-    control_reference_stats_multi,
 )
 
 
@@ -93,14 +92,6 @@ def test_zero_mad_is_floored():
     assert refs["P"].mad[0, 0] == 1.0
     z = refs["P"].apply(np.array([[7.0, 0.0, 0.0]]), np.array([1.0]))
     assert np.isfinite(z).all()
-
-
-def test_multi_bin_widths():
-    adata = _make_adata()
-    multi = control_reference_stats_multi(adata, bin_hours=(1.0, 2.0), min_cells=10)
-    assert set(multi) == {1.0, 2.0}
-    # Finer bins yield at least as many occupied bins as coarser ones.
-    assert len(multi[1.0]["A"].bin_indices) >= len(multi[2.0]["A"].bin_indices)
 
 
 def test_missing_control_raises():
