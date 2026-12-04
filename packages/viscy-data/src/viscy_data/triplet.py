@@ -265,7 +265,6 @@ class TripletDataset(Dataset):
             )
         self.positions = positions
         self.channel_names = channel_names
-        self.channel_indices = [positions[0].get_channel_index(ch) for ch in channel_names]
         self.blank_qc_channel_names = list(dict.fromkeys(blank_qc_channel_names or []))
         read_channel_names = list(dict.fromkeys([*channel_names, *self.blank_qc_channel_names]))
         self._read_channel_indices = [positions[0].get_channel_index(ch) for ch in read_channel_names]
@@ -695,7 +694,6 @@ class TripletDataModule(HCSDataModule):
         self.return_negative = return_negative
         self.augment_validation = augment_validation
         self._cache_pool_bytes = cache_pool_bytes
-        self.reference_pixel_size_z_um = reference_pixel_size_z_um
         self.z_reduction = z_reduction
         if isinstance(blank_qc_channels, str):
             blank_qc_channels = [blank_qc_channels]
