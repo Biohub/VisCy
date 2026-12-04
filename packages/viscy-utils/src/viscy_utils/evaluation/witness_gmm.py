@@ -22,6 +22,7 @@ Both are pure NumPy/scikit-learn so they can be reused from application code and
 standalone analysis scripts alike.
 """
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -187,13 +188,19 @@ def fit_gmm_labels(
 
     # Likelihood-based model-selection scores. bic_1comp is a single-component fit
     # to the same data, so the caller can read the ΔBIC (bic_1comp - bic) as an
-    # independent cross-check on the `separated` heuristic.
+    # independent cross-check on the `separated` heuristic. One component has
+    # all responsibilities equal to 1 whatever the initialization, so repeated
+    # initializations would refit the identical model.
     gmm_1 = GaussianMixture(
         n_components=1,
         covariance_type=covariance_type,
         random_state=random_state,
-        n_init=n_init,
+        n_init=1,
     ).fit(X_fit)
+    # Score the 2-component fit once; same expressions as GaussianMixture.bic/aic.
+    n_fit = X_fit.shape[0]
+    neg2_loglik = -2 * gmm.score(X_fit) * n_fit
+    n_params = gmm._n_parameters()
 
     return GmmLabelResult(
         gmm=gmm,
@@ -202,8 +209,8 @@ def fit_gmm_labels(
         hard_label=hard_label,
         converged=bool(gmm.converged_),
         separated=separated,
-        bic=float(gmm.bic(X_fit)),
-        aic=float(gmm.aic(X_fit)),
+        bic=float(neg2_loglik + n_params * math.log(n_fit)),
+        aic=float(neg2_loglik + 2 * n_params),
         bic_1comp=float(gmm_1.bic(X_fit)),
         n_fit_samples=int(fit_scores.size),
     )
