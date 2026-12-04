@@ -541,6 +541,46 @@ def test_reference_pixel_size_rescale_output_shape(preprocessed_hcs_dataset, tra
         assert batch["anchor"].shape == (batch_size, len(channel_names), 1, *final_yx)
 
 
+def test_reference_pixel_size_rescales_before_augmentations(preprocessed_hcs_dataset, tracks_hcs_dataset):
+    """Anchor and positive cover the same physical field when augmentations crop.
+
+    With ``time_interval="any"`` the positive is a copy of the anchor patch; the
+    anchor takes the no-augmentation path and the positive the augmentation path.
+    The fixture is 1 µm/px, so a 2 µm/px reference extracts 32 px and rescales to
+    16 px. Rescaling must precede the crop (as in MultiExperimentDataModule), so the
+    crop to ``final_yx_patch_size`` is a no-op and positive equals anchor. Cropping
+    first would keep a 16 px (16 µm) window while the anchor spans 32 µm.
+    """
+    from viscy_transforms import BatchedCenterSpatialCropd
+
+    z_range = (4, 9)
+    final_yx = (16, 16)
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = dataset.channel_names
+        assert float(next(dataset.positions())[1].scale[-1]) == 1.0
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=channel_names,
+        z_range=z_range,
+        final_yx_patch_size=final_yx,
+        reference_pixel_size=2.0,
+        augmentations=[
+            BatchedCenterSpatialCropd(keys=list(channel_names), roi_size=(z_range[1] - z_range[0], *final_yx))
+        ],
+        time_interval="any",
+        num_workers=0,
+        batch_size=4,
+        return_negative=False,
+    )
+    assert dm.initial_yx_patch_size == (32, 32)
+    dm.setup(stage="fit")
+    batch = next(iter(dm.train_dataloader()))
+    dm.on_after_batch_transfer(batch, 0)
+    assert batch["anchor"].shape[-2:] == final_yx
+    assert torch.equal(batch["positive"], batch["anchor"])
+
+
 def test_filter_anchors_time_interval_any(preprocessed_hcs_dataset, tracks_with_gaps_dataset):
     """Test that time_interval='any' returns all tracks unchanged."""
     with open_ome_zarr(preprocessed_hcs_dataset) as dataset:

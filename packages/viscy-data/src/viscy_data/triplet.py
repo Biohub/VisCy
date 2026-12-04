@@ -540,8 +540,9 @@ class TripletDataModule(HCSDataModule):
             ``initial_yx_patch_size = round(final_yx_patch_size *
             reference_pixel_size / inference_pixel_size)`` so that the same
             physical area is covered. The extracted patch is then rescaled to
-            ``final_yx_patch_size`` with nearest-exact interpolation. By default
-            ``None`` (no rescaling).
+            ``final_yx_patch_size`` with nearest-exact interpolation before
+            augmentations, so augmentation sizes are in reference-grid pixels.
+            By default ``None`` (no rescaling).
         reference_pixel_size_z_um : float | None, optional
             Z sampling (µm/slice) of the dataset used to train the model. When
             provided, ``z_extraction_window`` is interpreted as a number of
@@ -699,9 +700,10 @@ class TripletDataModule(HCSDataModule):
             blank_qc_channels = [blank_qc_channels]
         self.blank_qc_channels = list(blank_qc_channels) if blank_qc_channels is not None else None
 
-        # Physical Z normalization must happen before slice-based augmentations
-        # and MIP, as it does in MultiExperimentTripletDataset. Keep the legacy
-        # XY-only resize after augmentations to avoid changing that path.
+        # Physical XY and Z normalization must happen before augmentations and
+        # Z reduction, as it does in MultiExperimentTripletDataset: anchors take
+        # the no-augmentation path, so a resize after a cropping augmentation
+        # would leave triplet members covering different physical fields.
         pre_augmentation_transforms: list[MapTransform] = []
         post_augmentation_transforms: list[MapTransform] = []
 
@@ -720,25 +722,21 @@ class TripletDataModule(HCSDataModule):
                 f"Extracting {self.initial_yx_patch_size} px patches "
                 f"and resizing to {final_yx_patch_size} px."
             )
-        zoom_target: list[MapTransform] | None = None
-        if reference_pixel_size_z_um is not None:
+        if reference_pixel_size is not None or reference_pixel_size_z_um is not None:
             # TripletDataset extracts an even-width centered YX window. Preserve
-            # that native shape for a Z-only resize; when XY normalization is
-            # also enabled, combine both operations into one exact resize.
+            # that native shape for a Z-only resize; when both are enabled,
+            # combine them into one exact resize.
             target_yx = (
                 final_yx_patch_size
                 if reference_pixel_size is not None
                 else tuple(2 * (size // 2) for size in self.initial_yx_patch_size)
             )
-            zoom_target, zoom_size = pre_augmentation_transforms, (z_extraction_window, *target_yx)
-        elif reference_pixel_size is not None:
-            zoom_target, zoom_size = post_augmentation_transforms, (extraction_width, *final_yx_patch_size)
-        if zoom_target is not None:
-            zoom_target.append(
+            target_z = z_extraction_window if reference_pixel_size_z_um is not None else extraction_width
+            pre_augmentation_transforms.append(
                 BatchedZoomd(
                     keys=list(self.source_channel),
                     scale_factor=None,
-                    size=zoom_size,
+                    size=(target_z, *target_yx),
                     mode="nearest-exact",
                 )
             )
