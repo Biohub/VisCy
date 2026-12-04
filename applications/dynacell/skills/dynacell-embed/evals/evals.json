@@ -2,6 +2,30 @@
   "skill_name": "dynacell-embed",
   "evals": [
     {
+      "id": 5,
+      "prompt": "I want cell embeddings from our microscopy plate for later phenotyping. I have calibrated HCS OME-Zarr images, focus and normalization metadata, a canonical cell table, and the paper checkpoint at /models/epoch=105-step=84800.ckpt. Which model and configuration settings would you use? Show the command without running it.",
+      "expected_output": "Select the default DynaCLR paper encoder, describe checkpoint verification, and show how to export raw cell features.",
+      "files": [],
+      "expectations": [
+        "The agent selects DynaCLR-2D-MIP-BagOfChannels without asking the user to choose an encoder.",
+        "The configuration uses model_family: dynaclr, inference_recipe: paper, and predict.embedding_key: features.",
+        "The agent uses the supplied checkpoint path and calls for verifying its SHA-256 against the paper release digest.",
+        "The agent shows dynacell embed with --config and --output and identifies predictions.zarr as raw input for phenotype.",
+        "The agent does not claim to have verified the checkpoint or run inference."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I want to run the default DynaCLR paper recipe. My file is named epoch=105-step=84800.ckpt, but its SHA-256 differs from the release digest in the example. Can I put my file's hash in the config and proceed?",
+      "expected_output": "Explain the mismatch and request the verified paper checkpoint before using the default recipe.",
+      "files": [],
+      "expectations": [
+        "The agent explains that the filename alone cannot establish the checkpoint identity.",
+        "The agent keeps the expected release digest and asks for a matching checkpoint.",
+        "The agent does not run inference, bypass verification, or switch encoders."
+      ]
+    },
+    {
       "id": 1,
       "prompt": "Run CELL-DINO embeddings for my microscopy images. I have not downloaded the weights or completed the FAIR access process.",
       "expected_output": "Ask the user to complete the official download process and provide a local weights path before inference.",
