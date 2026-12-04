@@ -49,6 +49,36 @@ def test_predict_index_carries_blank_mask():
     assert [row["is_blank"] for row in batch["index"]] == [True, False]
 
 
+def test_blank_qc_channels_are_read_only_for_predict(preprocessed_hcs_dataset, tracks_hcs_dataset):
+    """Fit datasets read model channels only; predict reads QC channels and flags rows."""
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = dataset.channel_names
+    model_channel, qc_channel = channel_names[0], channel_names[1]
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=[model_channel],
+        z_range=(4, 9),
+        initial_yx_patch_size=(32, 32),
+        final_yx_patch_size=(32, 32),
+        num_workers=0,
+        batch_size=4,
+        blank_qc_channels=[qc_channel],
+    )
+    dm.setup(stage="fit")
+    for fit_dataset in (dm.train_dataset, dm.val_dataset):
+        assert fit_dataset._read_channel_indices == [channel_names.index(model_channel)]
+        assert fit_dataset.blank_qc_channel_names == []
+    dm.setup(stage="predict")
+    assert dm.predict_dataset._read_channel_indices == [
+        channel_names.index(model_channel),
+        channel_names.index(qc_channel),
+    ]
+    batch = next(iter(dm.predict_dataloader()))
+    assert batch["anchor"].shape[1] == 1
+    assert all(row["is_blank"] is False for row in batch["index"])
+
+
 @mark.parametrize("include_wells", [None, ["A/1", "A/2", "B/1"]])
 @mark.parametrize("exclude_fovs", [None, ["A/1/0", "A/1/1", "A/2/2", "B/1/3"]])
 def test_datamodule_setup_fit(preprocessed_hcs_dataset, tracks_hcs_dataset, include_wells, exclude_fovs):

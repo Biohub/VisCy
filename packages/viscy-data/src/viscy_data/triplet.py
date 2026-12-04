@@ -802,7 +802,6 @@ class TripletDataModule(HCSDataModule):
             "channel_names": self.source_channel,
             "z_range": self.z_range,
             "time_interval": self.time_interval,
-            "blank_qc_channel_names": self.blank_qc_channels,
         }
 
     def _resolve_z_range(self, positions: "list[Position]") -> "slice | dict[str, slice]":
@@ -867,6 +866,8 @@ class TripletDataModule(HCSDataModule):
             predict_cells=self.predict_cells,
             include_fov_names=self.include_fov_names,
             include_track_ids=self.include_track_ids,
+            # Blank QC flags only predict rows; fit datasets do not read the QC channels.
+            blank_qc_channel_names=self.blank_qc_channels,
             **dataset_settings,
         )
 
