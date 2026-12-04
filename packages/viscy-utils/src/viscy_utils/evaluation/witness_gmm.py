@@ -29,6 +29,15 @@ from numpy.typing import NDArray
 from sklearn.mixture import GaussianMixture
 
 
+def _component_stds(gmm: GaussianMixture) -> NDArray:
+    """One standard deviation per component of a 1-D mixture, including tied covariance."""
+    if gmm.covariance_type == "tied":
+        value = float(np.sqrt(gmm.covariances_[0, 0]))
+        return np.full(gmm.n_components, value, dtype=np.float64)
+    covariance = gmm.covariances_.reshape(gmm.n_components, -1)
+    return np.sqrt(covariance[:, 0])
+
+
 @dataclass
 class GmmLabelResult:
     """Result of gating 1-D witness scores with a two-component GMM.
@@ -84,11 +93,7 @@ class GmmLabelResult:
     @property
     def component_stds(self) -> NDArray:
         """One standard deviation per component, including tied covariance."""
-        if self.gmm.covariance_type == "tied":
-            value = float(np.sqrt(self.gmm.covariances_[0, 0]))
-            return np.full(self.gmm.n_components, value, dtype=np.float64)
-        covariance = self.gmm.covariances_.reshape(self.gmm.n_components, -1)
-        return np.sqrt(covariance[:, 0])
+        return _component_stds(self.gmm)
 
 
 def fit_gmm_labels(
@@ -176,10 +181,7 @@ def fit_gmm_labels(
     # bimodal fit has the two Gaussians standing well apart from each other
     # (ratio large); splitting one unimodal blob in half gives overlapping
     # components whose gap is comparable to their width (ratio ~1-2).
-    if covariance_type == "tied":
-        component_std = float(np.sqrt(gmm.covariances_[0, 0]))
-    else:
-        component_std = float(np.sqrt(gmm.covariances_.ravel()).mean())
+    component_std = float(_component_stds(gmm).mean())
     mean_gap = float(means.max() - means.min())
     separated = bool(mean_gap > separation_eps * component_std)
 
