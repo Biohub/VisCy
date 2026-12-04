@@ -3,7 +3,8 @@
 Routes Lightning subcommands (fit, predict, test, validate) to
 ``viscy_utils.cli.main()`` and Hydra subcommands (evaluate, report)
 to their respective entry points.
-Routes embed and phenotype to the DynaCLR profiling CLI in the current environment.
+Routes embed, phenotype, normalize and plot to the DynaCLR profiling CLI in the
+current environment.
 
 Usage
 -----

@@ -229,7 +229,9 @@ a bare invocation writes **and** submits.
 
 ## Subcommands
 
-- `embed`, `phenotype` — extract cell embeddings and compare populations using controls.
+- `embed`, `phenotype`, `normalize`, `plot` — extract cell embeddings and compare
+  populations using controls; `normalize` writes control-normalized embeddings and
+  `plot` writes the PCA and UMAP plots without the MMD analysis.
   See the [profiling start page](../dynaclr/examples/organelle_dynamics/README.md) for configuration and data preparation.
   Install these commands' dependencies with the `profiler` extra.
 - `fit`, `validate`, `predict` — supported for all architectures. For UNetViT3D

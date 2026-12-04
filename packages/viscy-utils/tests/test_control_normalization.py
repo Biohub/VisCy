@@ -6,7 +6,6 @@ import pytest
 from viscy_utils.evaluation.control_normalization import (
     ControlReference,
     control_reference_stats,
-    control_reference_stats_multi,
 )
 
 
@@ -95,14 +94,6 @@ def test_zero_mad_is_floored():
     assert np.isfinite(z).all()
 
 
-def test_multi_bin_widths():
-    adata = _make_adata()
-    multi = control_reference_stats_multi(adata, bin_hours=(1.0, 2.0), min_cells=10)
-    assert set(multi) == {1.0, 2.0}
-    # Finer bins yield at least as many occupied bins as coarser ones.
-    assert len(multi[1.0]["A"].bin_indices) >= len(multi[2.0]["A"].bin_indices)
-
-
 def test_missing_control_raises():
     adata = _make_adata()
     adata.obs["perturbation"] = "ZIKV"  # no controls anywhere
@@ -131,3 +122,21 @@ def test_apply_floors_zero_mad():
     assert np.isfinite(z).all()
     assert z[0, 0] == pytest.approx(5.0)  # floored MAD 1.0
     assert z[0, 1] == pytest.approx(2.0)  # 4 / 2
+
+
+@pytest.mark.parametrize("bad_hpi", [np.nan, np.inf])
+def test_stats_reject_non_finite_control_hpi(bad_hpi):
+    adata = _make_adata()
+    control_row = int(np.flatnonzero(adata.obs["perturbation"] == "uninfected")[0])
+    adata.obs.iloc[control_row, adata.obs.columns.get_loc("hours_post_perturbation")] = bad_hpi
+    with pytest.raises(ValueError, match="non-finite"):
+        control_reference_stats(adata, bin_hours=2.0, min_cells=10)
+
+
+@pytest.mark.parametrize("bad_hpi", [np.nan, np.inf])
+def test_apply_rejects_non_finite_hpi(bad_hpi):
+    adata = _make_adata()
+    ref = control_reference_stats(adata, bin_hours=2.0, min_cells=10)["A"]
+    hpi = np.array([1.0, bad_hpi])
+    with pytest.raises(ValueError, match="non-finite"):
+        ref.apply(np.zeros((2, adata.n_vars), dtype=np.float32), hpi)

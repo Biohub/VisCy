@@ -141,7 +141,7 @@ def test_audit_focus_slice_flags_edge_indices(temporal_hcs_dataset):
         {"A/1/0": [0, 5, 5, 9, 4], "A/1/1": [5, 5, 6, 5, 4]},
     )
     summary = audit_focus_slice(temporal_hcs_dataset, "Phase")
-    assert summary["z_depth"] == 10
+    assert summary["z_depths"] == [10]
     assert summary["is_2d"] is False
     assert summary["n_fovs"] == 2
     assert summary["n_timepoints_total"] == 10
@@ -150,23 +150,36 @@ def test_audit_focus_slice_flags_edge_indices(temporal_hcs_dataset):
     assert summary["valid_focus"]["min"] == 4 and summary["valid_focus"]["max"] == 6
 
 
-def test_audit_focus_slice_2d_never_flags(tmp_path):
+def test_audit_focus_slice_2d_never_flags(focus2d_hcs_dataset):
     """A 2D acquisition (Z=1) trivially focuses at slice 0 — nothing is flagged."""
-    zarr_path = tmp_path / "focus2d.zarr"
-    dataset = open_ome_zarr(zarr_path, layout="hcs", mode="w", channel_names=["Phase"])
-    rng = np.random.default_rng(0)
-    for fov in ("0", "1"):
-        pos = dataset.create_position("A", "1", fov)
-        pos.create_image("0", rng.random((3, 1, 1, 32, 32)).astype(np.float32), chunks=(1, 1, 1, 32, 32))
-    dataset.close()
+    zarr_path = focus2d_hcs_dataset
     _write_focus_per_timepoint(zarr_path, "Phase", {"A/1/0": [0, 0, 0], "A/1/1": [0, 0, 0]})
 
     summary = audit_focus_slice(zarr_path, "Phase")
-    assert summary["z_depth"] == 1
+    assert summary["z_depths"] == [1]
     assert summary["is_2d"] is True
     assert summary["n_suspect"] == 0  # z=0 is expected in 2D, not a failure
     assert summary["fovs_affected"] == {}
     assert summary["valid_focus"] is None
+
+
+def test_audit_focus_slice_uses_each_fov_z_depth(tmp_path):
+    """Z depth is read per FOV: a 2D FOV listed first must not hide edge hits in a 3D FOV."""
+    zarr_path = tmp_path / "mixed_z.zarr"
+    rng = np.random.default_rng(0)
+    with open_ome_zarr(zarr_path, layout="hcs", mode="w", channel_names=["Phase"]) as plate:
+        for fov, z in (("0", 1), ("1", 10)):
+            pos = plate.create_position("A", "1", fov)
+            pos.create_image("0", rng.random((3, 1, z, 16, 16)).astype(np.float32), chunks=(1, 1, z, 16, 16))
+    # A/1/0 is 2D (z=0 is trivial); A/1/1 is 3D with one z=0 and one z=9 edge frame.
+    _write_focus_per_timepoint(zarr_path, "Phase", {"A/1/0": [0, 0, 0], "A/1/1": [0, 5, 9]})
+
+    summary = audit_focus_slice(zarr_path, "Phase")
+    assert summary["z_depths"] == [1, 10]
+    assert summary["is_2d"] is False
+    assert summary["n_suspect"] == 2
+    assert summary["fovs_affected"] == {"A/1/1": 2}
+    assert summary["valid_focus"] == {"min": 5, "max": 5, "mean": 5.0, "median": 5.0}
 
 
 def test_audit_focus_slice_missing_channel_raises(temporal_hcs_dataset):

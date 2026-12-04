@@ -21,6 +21,11 @@ try:
 except ImportError:
     ts = None
 
+try:
+    from viscy_transforms import BatchedChannelWiseZReductiond, BatchedZoomd
+except ImportError:
+    BatchedChannelWiseZReductiond = BatchedZoomd = None
+
 import torch
 from iohub.core.config import TensorStoreConfig
 from iohub.ngff import ImageArray, Position, open_ome_zarr
@@ -260,7 +265,6 @@ class TripletDataset(Dataset):
             )
         self.positions = positions
         self.channel_names = channel_names
-        self.channel_indices = [positions[0].get_channel_index(ch) for ch in channel_names]
         self.blank_qc_channel_names = list(dict.fromkeys(blank_qc_channel_names or []))
         read_channel_names = list(dict.fromkeys([*channel_names, *self.blank_qc_channel_names]))
         self._read_channel_indices = [positions[0].get_channel_index(ch) for ch in read_channel_names]
@@ -536,8 +540,9 @@ class TripletDataModule(HCSDataModule):
             ``initial_yx_patch_size = round(final_yx_patch_size *
             reference_pixel_size / inference_pixel_size)`` so that the same
             physical area is covered. The extracted patch is then rescaled to
-            ``final_yx_patch_size`` with nearest-exact interpolation. By default
-            ``None`` (no rescaling).
+            ``final_yx_patch_size`` with nearest-exact interpolation before
+            augmentations, so augmentation sizes are in reference-grid pixels.
+            By default ``None`` (no rescaling).
         reference_pixel_size_z_um : float | None, optional
             Z sampling (µm/slice) of the dataset used to train the model. When
             provided, ``z_extraction_window`` is interpreted as a number of
@@ -615,6 +620,11 @@ class TripletDataModule(HCSDataModule):
         """
         if num_workers > 1:
             warnings.warn("Using more than 1 thread worker will likely degrade performance.")
+        if BatchedZoomd is None and (reference_pixel_size is not None or z_reduction is not None):
+            raise ImportError(
+                "viscy-transforms is required for pixel-size rescaling and Z reduction in TripletDataModule. "
+                "Install with: pip install 'viscy-data[triplet]'"
+            )
         if (z_range is None) == (z_extraction_window is None):
             raise ValueError("Provide exactly one of 'z_range' or 'z_extraction_window'.")
         if z_extraction_window is not None and z_extraction_window <= 0:
@@ -685,15 +695,15 @@ class TripletDataModule(HCSDataModule):
         self.return_negative = return_negative
         self.augment_validation = augment_validation
         self._cache_pool_bytes = cache_pool_bytes
-        self.reference_pixel_size_z_um = reference_pixel_size_z_um
         self.z_reduction = z_reduction
         if isinstance(blank_qc_channels, str):
             blank_qc_channels = [blank_qc_channels]
         self.blank_qc_channels = list(blank_qc_channels) if blank_qc_channels is not None else None
 
-        # Physical Z normalization must happen before slice-based augmentations
-        # and MIP, as it does in MultiExperimentTripletDataset. Keep the legacy
-        # XY-only resize after augmentations to avoid changing that path.
+        # Physical XY and Z normalization must happen before augmentations and
+        # Z reduction, as it does in MultiExperimentTripletDataset: anchors take
+        # the no-augmentation path, so a resize after a cropping augmentation
+        # would leave triplet members covering different physical fields.
         pre_augmentation_transforms: list[MapTransform] = []
         post_augmentation_transforms: list[MapTransform] = []
 
@@ -712,50 +722,43 @@ class TripletDataModule(HCSDataModule):
                 f"Extracting {self.initial_yx_patch_size} px patches "
                 f"and resizing to {final_yx_patch_size} px."
             )
-        if reference_pixel_size_z_um is not None:
-            from viscy_transforms import BatchedZoomd
-
+        if reference_pixel_size is not None or reference_pixel_size_z_um is not None:
             # TripletDataset extracts an even-width centered YX window. Preserve
-            # that native shape for a Z-only resize; when XY normalization is
-            # also enabled, combine both operations into one exact resize.
+            # that native shape for a Z-only resize; when both are enabled,
+            # combine them into one exact resize.
             target_yx = (
                 final_yx_patch_size
                 if reference_pixel_size is not None
                 else tuple(2 * (size // 2) for size in self.initial_yx_patch_size)
             )
+            target_z = z_extraction_window if reference_pixel_size_z_um is not None else extraction_width
             pre_augmentation_transforms.append(
                 BatchedZoomd(
                     keys=list(self.source_channel),
-                    scale_factor=None,
-                    size=(z_extraction_window, *target_yx),
-                    mode="nearest-exact",
-                )
-            )
-        elif reference_pixel_size is not None:
-            from viscy_transforms import BatchedZoomd
-
-            post_augmentation_transforms.append(
-                BatchedZoomd(
-                    keys=list(self.source_channel),
-                    scale_factor=None,
-                    size=(extraction_width, *final_yx_patch_size),
+                    size=(target_z, *target_yx),
                     mode="nearest-exact",
                 )
             )
 
         if z_reduction is not None:
-            from viscy_transforms import BatchedChannelWiseZReductiond
-
             labelfree_keys = [ch for ch in self.source_channel if parse_channel_name(ch)["channel_type"] == "labelfree"]
-            mip_keys = [ch for ch in self.source_channel if ch not in labelfree_keys]
+            if labelfree_keys:
+                mip_keys = [ch for ch in self.source_channel if ch not in labelfree_keys]
+                center_keys = labelfree_keys
+            else:
+                # No channel is label-free: ``z_reduction`` applies to every channel.
+                # ``labelfree_keys=None`` makes the transform use ``default_strategy``;
+                # an empty list would max-project every channel instead.
+                mip_keys = list(self.source_channel) if z_reduction == "mip" else []
+                center_keys = list(self.source_channel) if z_reduction == "center" else []
             _logger.info(
                 f"Z-reduction enabled (default_strategy={z_reduction}): collapsing z_range to 1 slice. "
-                f"MIP channels={mip_keys}, center-slice channels={labelfree_keys}."
+                f"MIP channels={mip_keys}, center-slice channels={center_keys}."
             )
             post_augmentation_transforms.append(
                 BatchedChannelWiseZReductiond(
                     keys=list(self.source_channel),
-                    labelfree_keys=labelfree_keys,
+                    labelfree_keys=labelfree_keys or None,
                     default_strategy=z_reduction,
                     allow_missing_keys=True,
                 )
@@ -804,7 +807,6 @@ class TripletDataModule(HCSDataModule):
             "channel_names": self.source_channel,
             "z_range": self.z_range,
             "time_interval": self.time_interval,
-            "blank_qc_channel_names": self.blank_qc_channels,
         }
 
     def _resolve_z_range(self, positions: "list[Position]") -> "slice | dict[str, slice]":
@@ -869,6 +871,8 @@ class TripletDataModule(HCSDataModule):
             predict_cells=self.predict_cells,
             include_fov_names=self.include_fov_names,
             include_track_ids=self.include_track_ids,
+            # Blank QC flags only predict rows; fit datasets do not read the QC channels.
+            blank_qc_channel_names=self.blank_qc_channels,
             **dataset_settings,
         )
 

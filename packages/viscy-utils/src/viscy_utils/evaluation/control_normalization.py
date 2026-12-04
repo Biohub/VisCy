@@ -16,6 +16,22 @@ import anndata as ad
 import numpy as np
 
 
+def _hpi_bins(hpi: np.ndarray, bin_hours: float) -> np.ndarray:
+    """Return ``floor(hpi / bin_hours)`` as integer bin indices, rejecting non-finite HPI.
+
+    ``np.floor(nan).astype(int)`` is ``INT64_MIN``, which would silently select an
+    arbitrary reference bin, so NaN or infinite HPI raises instead.
+    """
+    hpi = np.asarray(hpi, dtype=float)
+    non_finite = ~np.isfinite(hpi)
+    if non_finite.any():
+        raise ValueError(
+            f"{int(non_finite.sum())} of {hpi.size} hours-post-perturbation values are non-finite (NaN or inf); "
+            "every cell needs a finite HPI to be matched to a control bin."
+        )
+    return np.floor(hpi / bin_hours).astype(int)
+
+
 @dataclass
 class ControlReference:
     """Robust control-reference statistics for one plate at one bin width.
@@ -67,8 +83,13 @@ class ControlReference:
         np.ndarray
             ``(N, D)`` robust z-scored embeddings. A bin with no control cells
             borrows statistics from the nearest occupied bin.
+
+        Raises
+        ------
+        ValueError
+            If any ``hpi`` value is NaN or infinite.
         """
-        bins = np.floor(np.asarray(hpi) / self.bin_hours).astype(int)
+        bins = _hpi_bins(hpi, self.bin_hours)
         rows = self._reference_row(bins)
         mad = np.where(self.mad[rows] == 0, 1.0, self.mad[rows])
         return (x - self.median[rows]) / mad
@@ -141,7 +162,7 @@ def control_reference_stats(
         plate_mask = is_control & (obs[experiment_key] == plate).to_numpy()
         plate_x = x[plate_mask]
         plate_hpi = obs[hpi_key].to_numpy()[plate_mask]
-        plate_bins = np.floor(plate_hpi / bin_hours).astype(int)
+        plate_bins = _hpi_bins(plate_hpi, bin_hours)
 
         bin_indices = []
         medians = []
@@ -169,32 +190,3 @@ def control_reference_stats(
         )
 
     return references
-
-
-def control_reference_stats_multi(
-    adata: ad.AnnData,
-    *,
-    bin_hours: tuple[float, ...] = (1.0, 2.0),
-    **kwargs,
-) -> dict[float, dict[str, ControlReference]]:
-    """Compute control-reference statistics at several bin widths.
-
-    Convenience wrapper that runs :func:`control_reference_stats` for each bin
-    width and keys the result by bin width, so a caller can pick 1 h or 2 h
-    bins from one call.
-
-    Parameters
-    ----------
-    adata : ad.AnnData
-        Embeddings, as for :func:`control_reference_stats`.
-    bin_hours : tuple[float, ...], optional
-        Bin widths to compute, by default ``(1.0, 2.0)``.
-    **kwargs
-        Forwarded to :func:`control_reference_stats`.
-
-    Returns
-    -------
-    dict[float, dict[str, ControlReference]]
-        ``{bin_hours: {plate: ControlReference}}``.
-    """
-    return {bh: control_reference_stats(adata, bin_hours=bh, **kwargs) for bh in bin_hours}

@@ -49,6 +49,36 @@ def test_predict_index_carries_blank_mask():
     assert [row["is_blank"] for row in batch["index"]] == [True, False]
 
 
+def test_blank_qc_channels_are_read_only_for_predict(preprocessed_hcs_dataset, tracks_hcs_dataset):
+    """Fit datasets read model channels only; predict reads QC channels and flags rows."""
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = dataset.channel_names
+    model_channel, qc_channel = channel_names[0], channel_names[1]
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=[model_channel],
+        z_range=(4, 9),
+        initial_yx_patch_size=(32, 32),
+        final_yx_patch_size=(32, 32),
+        num_workers=0,
+        batch_size=4,
+        blank_qc_channels=[qc_channel],
+    )
+    dm.setup(stage="fit")
+    for fit_dataset in (dm.train_dataset, dm.val_dataset):
+        assert fit_dataset._read_channel_indices == [channel_names.index(model_channel)]
+        assert fit_dataset.blank_qc_channel_names == []
+    dm.setup(stage="predict")
+    assert dm.predict_dataset._read_channel_indices == [
+        channel_names.index(model_channel),
+        channel_names.index(qc_channel),
+    ]
+    batch = next(iter(dm.predict_dataloader()))
+    assert batch["anchor"].shape[1] == 1
+    assert all(row["is_blank"] is False for row in batch["index"])
+
+
 @mark.parametrize("include_wells", [None, ["A/1", "A/2", "B/1"]])
 @mark.parametrize("exclude_fovs", [None, ["A/1/0", "A/1/1", "A/2/2", "B/1/3"]])
 def test_datamodule_setup_fit(preprocessed_hcs_dataset, tracks_hcs_dataset, include_wells, exclude_fovs):
@@ -345,6 +375,34 @@ def test_datamodule_z_reduction(preprocessed_hcs_dataset, tracks_hcs_dataset, z_
                 )
 
 
+@mark.parametrize("z_reduction", ["mip", "center"])
+def test_z_reduction_fallback_without_labelfree_channel(preprocessed_hcs_dataset, tracks_hcs_dataset, z_reduction):
+    """With no label-free source channel, ``z_reduction`` picks the strategy for every channel."""
+    z_range = (4, 9)
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = [ch for ch in dataset.channel_names if parse_channel_name(ch)["channel_type"] != "labelfree"]
+    assert channel_names, "fixture must contain at least one non-label-free channel"
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=channel_names,
+        z_range=z_range,
+        initial_yx_patch_size=(32, 32),
+        final_yx_patch_size=(32, 32),
+        num_workers=0,
+        batch_size=4,
+        return_negative=True,
+        z_reduction=z_reduction,
+    )
+    dm.setup(stage="fit")
+    center = (z_range[1] - z_range[0]) // 2
+    batch = next(iter(dm.train_dataloader()))
+    raw = batch["anchor"].clone()
+    dm.on_after_batch_transfer(batch, 0)
+    expected = raw.amax(dim=2, keepdim=True) if z_reduction == "mip" else raw[:, :, center : center + 1]
+    assert torch.equal(batch["anchor"], expected)
+
+
 def test_z_reduction_runs_on_normalized_stack(preprocessed_hcs_dataset, tracks_hcs_dataset):
     """Z-reduction must run after normalization (production order: normalize -> reduce).
 
@@ -481,6 +539,46 @@ def test_reference_pixel_size_rescale_output_shape(preprocessed_hcs_dataset, tra
         dm.on_after_batch_transfer(batch, 0)
         # z_reduction collapses Z to 1; the rescale must hit final_yx exactly.
         assert batch["anchor"].shape == (batch_size, len(channel_names), 1, *final_yx)
+
+
+def test_reference_pixel_size_rescales_before_augmentations(preprocessed_hcs_dataset, tracks_hcs_dataset):
+    """Anchor and positive cover the same physical field when augmentations crop.
+
+    With ``time_interval="any"`` the positive is a copy of the anchor patch; the
+    anchor takes the no-augmentation path and the positive the augmentation path.
+    The fixture is 1 µm/px, so a 2 µm/px reference extracts 32 px and rescales to
+    16 px. Rescaling must precede the crop (as in MultiExperimentDataModule), so the
+    crop to ``final_yx_patch_size`` is a no-op and positive equals anchor. Cropping
+    first would keep a 16 px (16 µm) window while the anchor spans 32 µm.
+    """
+    from viscy_transforms import BatchedCenterSpatialCropd
+
+    z_range = (4, 9)
+    final_yx = (16, 16)
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = dataset.channel_names
+        assert float(next(dataset.positions())[1].scale[-1]) == 1.0
+    dm = TripletDataModule(
+        data_path=preprocessed_hcs_dataset,
+        tracks_path=tracks_hcs_dataset,
+        source_channel=channel_names,
+        z_range=z_range,
+        final_yx_patch_size=final_yx,
+        reference_pixel_size=2.0,
+        augmentations=[
+            BatchedCenterSpatialCropd(keys=list(channel_names), roi_size=(z_range[1] - z_range[0], *final_yx))
+        ],
+        time_interval="any",
+        num_workers=0,
+        batch_size=4,
+        return_negative=False,
+    )
+    assert dm.initial_yx_patch_size == (32, 32)
+    dm.setup(stage="fit")
+    batch = next(iter(dm.train_dataloader()))
+    dm.on_after_batch_transfer(batch, 0)
+    assert batch["anchor"].shape[-2:] == final_yx
+    assert torch.equal(batch["positive"], batch["anchor"])
 
 
 def test_filter_anchors_time_interval_any(preprocessed_hcs_dataset, tracks_with_gaps_dataset):

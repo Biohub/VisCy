@@ -20,9 +20,15 @@ from __future__ import annotations
 
 from typing import Callable
 
+import matplotlib
 import torch
 import torch.nn.functional as F
 from torch import Tensor
+
+try:
+    import seaborn as sns
+except ImportError:
+    sns = None
 
 
 def _grid_positions(image_size: int, occ_size: int, stride: int) -> list[int]:
@@ -122,6 +128,7 @@ def occlusion_saliency(
     # ``blurred`` is a full-image Gaussian-blurred copy used for the spatially
     # varying 'blur' fill; ``fill`` is the broadcast scalar used otherwise.
     blurred: Tensor | None = None
+    fill: Tensor | None = None
     if isinstance(fill_value, str):
         if fill_value == "mean":
             fill = images.mean(dim=(2, 3), keepdim=True)  # (B, C, 1, 1)
@@ -132,7 +139,6 @@ def occlusion_saliency(
             ksize = max(3, (occ_size // 2) * 2 + 1)
             sigma = occ_size / 3.0
             blurred = _gaussian_blur(images, ksize, sigma)
-            fill = torch.zeros(b, c, 1, 1, device=device, dtype=images.dtype)  # unused
         else:
             raise ValueError(f"fill_value string must be 'mean', 'zero', or 'blur', got {fill_value!r}")
     else:
@@ -143,7 +149,7 @@ def occlusion_saliency(
     for i in range(b):
         img = images[i : i + 1]
         base = baseline[i : i + 1]
-        fill_i = fill[i : i + 1]
+        fill_i = fill[i : i + 1] if fill is not None else None
         blurred_i = blurred[i : i + 1] if blurred is not None else None
 
         # Build all occluded copies for this image: (n_pos, C, H, W).
@@ -223,8 +229,6 @@ def saliency_to_rgb(
     Tensor
         ``(B, 3, H_out, W_out)`` float tensor in ``[0, 1]``.
     """
-    import matplotlib
-
     if saliency.ndim != 3:
         raise ValueError(f"expected (B, H, W), got {tuple(saliency.shape)}")
 
@@ -234,31 +238,32 @@ def saliency_to_rgb(
     try:
         cm = matplotlib.colormaps.get_cmap(cmap)
     except (ValueError, KeyError):
-        # Fall back to seaborn for names matplotlib doesn't ship (e.g. icefire).
-        import seaborn as sns
-
+        # Importing seaborn registers its named colormaps (e.g. icefire) with
+        # matplotlib; palette specs such as 'light:#5A9' still need seaborn.
+        if sns is None:
+            raise ImportError(
+                f"Colormap {cmap!r} is not a matplotlib colormap; seaborn is required for it. "
+                "Install with: pip install seaborn"
+            ) from None
         cm = sns.color_palette(cmap, as_cmap=True)
+    # No percentile clipping is a plain min-max rescale: quantiles 0 and 1.
+    low_pct, high_pct = clip_percentile if clip_percentile is not None else (0, 100)
     for i in range(b):
         s = sal[i]
         if clip_value is not None:
             cv = float(clip_value)
             s = ((s.clamp(-cv, cv) + cv) / (2 * cv)).clamp(0.0, 1.0)
-        elif clip_percentile is not None:
-            lo = s.quantile(clip_percentile[0] / 100.0)
-            hi = s.quantile(clip_percentile[1] / 100.0)
-            s = ((s - lo) / (hi - lo).clamp(min=1e-8)).clamp(0.0, 1.0)
         else:
-            lo, hi = s.min(), s.max()
+            lo = s.quantile(low_pct / 100.0)
+            hi = s.quantile(high_pct / 100.0)
             s = ((s - lo) / (hi - lo).clamp(min=1e-8)).clamp(0.0, 1.0)
         rgba = cm(s.numpy())  # (H, W, 4)
         out.append(torch.from_numpy(rgba[..., :3]).permute(2, 0, 1))
     rgb = torch.stack(out, dim=0).to(saliency.device)
 
     if upsample_to is not None:
-        if interp_mode == "nearest":
-            rgb = F.interpolate(rgb, size=upsample_to, mode="nearest")
-        elif interp_mode == "bilinear":
-            rgb = F.interpolate(rgb, size=upsample_to, mode="bilinear", align_corners=False)
-        else:
+        if interp_mode not in ("nearest", "bilinear"):
             raise ValueError(f"unknown interp_mode {interp_mode!r}")
+        align_corners = None if interp_mode == "nearest" else False
+        rgb = F.interpolate(rgb, size=upsample_to, mode=interp_mode, align_corners=align_corners)
     return rgb.clamp(0.0, 1.0)

@@ -29,6 +29,15 @@ from numpy.typing import NDArray
 from sklearn.mixture import GaussianMixture
 
 
+def _component_stds(gmm: GaussianMixture) -> NDArray:
+    """One standard deviation per component of a 1-D mixture, including tied covariance."""
+    if gmm.covariance_type == "tied":
+        value = float(np.sqrt(gmm.covariances_[0, 0]))
+        return np.full(gmm.n_components, value, dtype=np.float64)
+    covariance = gmm.covariances_.reshape(gmm.n_components, -1)
+    return np.sqrt(covariance[:, 0])
+
+
 @dataclass
 class GmmLabelResult:
     """Result of gating 1-D witness scores with a two-component GMM.
@@ -84,17 +93,12 @@ class GmmLabelResult:
     @property
     def component_stds(self) -> NDArray:
         """One standard deviation per component, including tied covariance."""
-        if self.gmm.covariance_type == "tied":
-            value = float(np.sqrt(self.gmm.covariances_[0, 0]))
-            return np.full(self.gmm.n_components, value, dtype=np.float64)
-        covariance = self.gmm.covariances_.reshape(self.gmm.n_components, -1)
-        return np.sqrt(covariance[:, 0])
+        return _component_stds(self.gmm)
 
 
 def fit_gmm_labels(
     scores_1d: NDArray,
     pos_threshold: float = 0.8,
-    n_components: int = 2,
     n_init: int = 5,
     random_state: int = 42,
     separation_eps: float = 2.0,
@@ -116,8 +120,6 @@ def fit_gmm_labels(
     pos_threshold : float, optional
         Posterior of the remodeled component at or above which a cell is a
         confident positive. By default 0.8.
-    n_components : int, optional
-        Number of mixture components. By default 2.
     n_init : int, optional
         Number of EM initializations (best kept). By default 5.
     random_state : int, optional
@@ -153,15 +155,15 @@ def fit_gmm_labels(
         raise ValueError(f"covariance_type must be 'full' or 'tied', got {covariance_type!r}")
     if scores_1d.size == 0:
         raise ValueError("scores_1d must contain at least one score")
-    if fit_scores.size < n_components:
-        raise ValueError(f"fit_scores_1d must contain at least {n_components} scores; got {fit_scores.size}")
+    if fit_scores.size < 2:
+        raise ValueError(f"fit_scores_1d must contain at least 2 scores; got {fit_scores.size}")
     if not np.isfinite(scores_1d).all() or not np.isfinite(fit_scores).all():
         raise ValueError("witness scores must all be finite")
     X = scores_1d.reshape(-1, 1)
     X_fit = fit_scores.reshape(-1, 1)
 
     gmm = GaussianMixture(
-        n_components=n_components,
+        n_components=2,
         covariance_type=covariance_type,
         random_state=random_state,
         n_init=n_init,
@@ -179,21 +181,20 @@ def fit_gmm_labels(
     # bimodal fit has the two Gaussians standing well apart from each other
     # (ratio large); splitting one unimodal blob in half gives overlapping
     # components whose gap is comparable to their width (ratio ~1-2).
-    if covariance_type == "tied":
-        component_std = float(np.sqrt(gmm.covariances_[0, 0]))
-    else:
-        component_std = float(np.sqrt(gmm.covariances_.ravel()).mean())
+    component_std = float(_component_stds(gmm).mean())
     mean_gap = float(means.max() - means.min())
     separated = bool(mean_gap > separation_eps * component_std)
 
     # Likelihood-based model-selection scores. bic_1comp is a single-component fit
     # to the same data, so the caller can read the ΔBIC (bic_1comp - bic) as an
-    # independent cross-check on the `separated` heuristic.
+    # independent cross-check on the `separated` heuristic. One component has
+    # all responsibilities equal to 1 whatever the initialization, so repeated
+    # initializations would refit the identical model.
     gmm_1 = GaussianMixture(
         n_components=1,
         covariance_type=covariance_type,
         random_state=random_state,
-        n_init=n_init,
+        n_init=1,
     ).fit(X_fit)
 
     return GmmLabelResult(
@@ -232,8 +233,7 @@ class PercentileLabelResult:
     dense. The negative cut sits at ``negative_quantile`` — low on the control
     distribution, marking where control mass actually begins — because the
     perturbed scores typically die out well before the control's *upper* tail; a
-    mirrored ``1 - control_fp_target`` cut would label almost nothing (measured:
-    39 of 29,652 cells on 04_14 SEC61B).
+    mirrored ``1 - control_fp_target`` cut would label almost nothing.
 
     Cells between the two cuts resemble neither reference confidently and are
     left unlabeled. That band matters: the perturbed histogram is continuous
@@ -287,7 +287,7 @@ def fit_percentile_labels(
     control false-positive rate. ``neg_gate`` sits low on the control
     distribution — where control mass begins — because perturbed scores usually
     die out before the control's upper tail, so a mirrored ``1 - target`` cut
-    labels almost nothing (measured: 39 of 29,652 cells on 04_14 SEC61B).
+    labels almost nothing.
 
     The middle band matters: the perturbed score distribution is usually
     continuous across ``gate`` with no valley there, so labeling everything above
@@ -342,7 +342,7 @@ def fit_percentile_labels(
     else:
         posterior = np.zeros_like(s)
 
-    control_fp = float((c < gate).mean()) if c.size else 0.0
+    control_fp = float((c < gate).mean())
 
     return PercentileLabelResult(
         gate=gate,

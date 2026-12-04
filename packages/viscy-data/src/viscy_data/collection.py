@@ -146,8 +146,6 @@ class ExperimentEntry(BaseModel):
         mapping is ambiguous — the same pixels would be embedded under multiple
         markers. Raise now rather than silently produce wrong embeddings.
         """
-        from collections import defaultdict
-
         by_name: dict[str, list[ChannelEntry]] = defaultdict(list)
         for ch in self.channels:
             by_name[ch.name].append(ch)

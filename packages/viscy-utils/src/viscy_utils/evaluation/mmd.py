@@ -46,12 +46,11 @@ def _rbf_kernel(A: torch.Tensor, B: torch.Tensor, bandwidth: float) -> torch.Ten
     torch.Tensor
         Kernel matrix, shape (n, m).
     """
-    return torch.exp(-_sq_dists(A, B) / (2.0 * bandwidth))
+    # In place on the distance buffer so only one (n, m) tensor is live.
+    return _sq_dists(A, B).div_(-2.0 * bandwidth).exp_()
 
 
-def median_heuristic(
-    X: NDArray, Y: NDArray, subsample: int = 1000, *, device: str | torch.device | None = None
-) -> float:
+def median_heuristic(X: NDArray, Y: NDArray, max_n: int = 1000, *, device: str | torch.device | None = None) -> float:
     """Compute Gaussian RBF bandwidth via the median heuristic.
 
     Subsamples jointly from X and Y, computes all pairwise squared Euclidean
@@ -64,7 +63,7 @@ def median_heuristic(
         Samples from distribution P, shape (n, d).
     Y : NDArray
         Samples from distribution Q, shape (m, d).
-    subsample : int
+    max_n : int
         Max samples to draw from the joint (X, Y) pool for median computation.
 
     Returns
@@ -73,11 +72,15 @@ def median_heuristic(
         Bandwidth sigma^2 for the Gaussian RBF kernel.
     """
     device = _resolve_device(device)
-    rng = np.random.default_rng(0)
-    pool = np.concatenate([X, Y], axis=0).astype(np.float64)
-    if len(pool) > subsample:
-        idx = rng.choice(len(pool), subsample, replace=False)
-        pool = pool[idx]
+    X = np.asarray(X)
+    Y = np.asarray(Y)
+    # Draw pooled row indices first and gather only those rows, so the full
+    # (n + m, d) pool is never concatenated or cast to float64.
+    idx = subsample(np.arange(len(X) + len(Y)), max_n, np.random.default_rng(0))
+    from_x = idx < len(X)
+    pool = np.empty((len(idx), X.shape[1]), dtype=np.float64)
+    pool[from_x] = X[idx[from_x]]
+    pool[~from_x] = Y[idx[~from_x] - len(X)]
     P = torch.from_numpy(pool).to(device)
     d2 = _sq_dists(P, P)
     n = d2.shape[0]
