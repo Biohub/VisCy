@@ -1,6 +1,6 @@
 ---
 name: dynacell-embed
-description: Extract raw cell embeddings from microscopy images with user-provided CELL-DINO or compatible DynaCell/DynaCLR checkpoints. Use for image inference, not analysis of existing embeddings or model training.
+description: Guide embedding extraction on the user's own computer, from microscopy images and cell locations to one embedding per cell observation. Choose a DynaCLR checkpoint or supply downloaded CELL-DINO weights. Inspect sample cell crops before processing the plate. Requires a client that can run shell commands locally. Use for image inference, not analysis of existing embeddings or model training.
 ---
 
 Read [local execution](references/setup.md) and the [input contract](references/inputs.md).

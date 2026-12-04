@@ -1,6 +1,6 @@
 ---
 name: dynacell-phenotype
-description: Normalize existing cell embeddings against controls and generate UMAP plots and MMD comparisons of population shifts. Use for embedding analysis, not image inference, model training or temporal alignment.
+description: Guide population comparisons on the user's own computer, from single-cell embeddings to plots of treated and control wells over time. Normalize against controls and generate UMAP plots and MMD comparisons of population shifts. Guide the user through matching control wells and interpreting population shifts at each timepoint. Requires a client that can run shell commands locally. Use for embedding analysis, not image inference, model training or temporal alignment.
 ---
 
 Read the [analysis contract and configuration](references/analysis.md).

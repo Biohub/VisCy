@@ -1,6 +1,6 @@
 ---
 name: dynacell-stain
-description: Walk a user through virtually staining organelles (nucleus, membrane, ER, mitochondria) from label-free quantitative phase (Phase3D) volumes with any released DynaCell model - FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D or CELL-Diff - or a checkpoint they trained, on public DynaCell data or their own OME-Zarr data. Covers suitability, install, data inspection and preparation, model choice, checkpoint download, a smoke test, the full run, and next steps. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for training (dynacell-stain-train) or scoring predictions (dynacell-stain-eval).
+description: Guide virtual staining on the user's own computer, from label-free phase volumes to predicted fluorescence images of a selected organelle. For Phase3D volumes, select any released DynaCell model - FNet3D, VSCyto3D, UNeXt2, UNetViT3D, Pix2Pix3D or CELL-Diff - or a checkpoint they trained, on public DynaCell data or their own OME-Zarr data. Targets include nuclei, membranes, ER, and mitochondria. Covers suitability, install, data inspection and preparation, model choice, checkpoint download, a smoke test, the full run, and next steps. Needs a client that can run shell commands where the data and an NVIDIA GPU are. Not for training (dynacell-stain-train) or scoring predictions (dynacell-stain-eval).
 ---
 
 # Virtual staining with DynaCell: guided inference
