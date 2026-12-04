@@ -1,6 +1,6 @@
 ---
 name: dynacell-phenotype
-description: Normalize existing cell embeddings against controls and generate UMAP plots and MMD comparisons of population shifts. Use for embedding analysis, not image inference, model training or temporal alignment.
+description: Guide population comparisons on the user's own computer, from single-cell embeddings to plots of treated and control wells over time. Normalize against controls and generate UMAP plots and MMD comparisons of population shifts. Guide the user through matching control wells and interpreting population shifts at each timepoint. Requires a client that can run shell commands locally. Use for embedding analysis, not image inference, model training or temporal alignment.
 ---
 
 Read the [analysis contract and configuration](references/analysis.md).
@@ -25,6 +25,17 @@ flowchart LR
     K -. "labels for coloring" .-> U
 ```
 
+## Smoke test before scaling up
+
+1. Write a separate AnnData Zarr subset for one marker, experiment, control group and treated condition with matched controls. Keep one matched timepoint for `per_timepoint`, or multiple matched timepoints to exercise `pooled` when available. Retain the observation metadata and feature-space identity.
+2. Use the intended settings and enough independent sampling units per arm to meet `analysis.min_cells`. Run a copy of the configuration against the subset in a fresh directory and record elapsed time.
+3. Check that `predictions.zarr` preserves the input vectors and has finite control-normalized vectors. Verify the control and treatment counts in `mmd_curves.csv`. Require an expected comparison with `status=ok` and finite MMD², witness scores for the sampled comparison, and readable PCA, UMAP, MMD and witness plots. An insufficient-cell status is not a passing comparison. A significant biological difference is not required.
+
+Report the trial scope, elapsed time and checks. Stop on failure and diagnose the trial before scaling up.
+Estimate full-run time from comparable observations or comparison groups; identify startup costs and uncertainty.
+Confirm the full scope with the user unless they already authorized that exact scope.
+Restore the full input and use a separate output directory for the full run.
+
 ```sh
 dynacell phenotype --config /path/to/phenotype.yml --output results/phenotype
 ```
@@ -47,7 +58,7 @@ Keep model feature spaces separate.
 Report insufficient-cell status rows.
 Describe subsampling bands as stability intervals.
 
-Run the CLI after resolving required inputs and report output paths and validation results.
+Report the output paths and validation results.
 Optional trusted classifiers consume compatible raw embeddings.
 Keep treatment, annotation and prediction fields separate.
 Use `normalize` or `plot` commands when only an intermediate output is needed.

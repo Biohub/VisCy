@@ -394,6 +394,10 @@ time on an A40:
 `limit_predict_batches` does not limit CELL-Diff's output, so keep CELL-Diff
 to one position.
 
+Before the full run, remove the smoke-test batch cap (`trainer.limit_predict_batches`).
+Restore the agreed positions and use a fresh output store.
+An active batch cap can end prediction normally while later timepoints remain unwritten.
+
 ## Checking the output
 
 On the smoke test, open the store with iohub and confirm the channel name,
