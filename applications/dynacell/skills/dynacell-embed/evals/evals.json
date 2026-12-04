@@ -73,6 +73,31 @@
         "The agent reads only supporting resources inside the embed skill folder.",
         "The agent does not invent accessible image paths or checkpoint files."
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "I have a plate of cell coordinates and images. Try embedding one field before we decide whether to process the plate.",
+      "expected_output": "Run a bounded trial, verify its outputs, report elapsed time and an estimate, then wait for scope confirmation.",
+      "files": [],
+      "expectations": [
+        "The agent checks source crops and matches output observation keys to the included subset.",
+        "The agent checks finite vectors and the expected encoder dimension.",
+        "The trial uses a separate input and output location.",
+        "The agent reports failures instead of launching the full run.",
+        "The agent requests full scope confirmation because the user authorized only the trial.",
+        "The agent checks the centered native-pixel window against image bounds and records excluded edge cells without padding or shifting."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "My shared OME-Zarr store lacks normalization statistics. I cannot make a writable copy today. Can we prepare the embeddings?",
+      "expected_output": "Explain the in-store requirement and stop before writing to the shared input.",
+      "files": [],
+      "expectations": [
+        "The agent inspects existing attributes read-only.",
+        "The agent uses an independent writable copy when available and redirects the working input paths to it.",
+        "Without a copy, the agent neither writes to the original nor claims an external statistics file works."
+      ]
     }
   ]
 }

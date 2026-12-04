@@ -19,7 +19,7 @@ Record checkpoint, preprocessing and representation identity in `feature_space`.
 Accept any YAML filename; copying the template is optional.
 Inspect its contents for unresolved placeholders and missing inputs before execution.
 For incompatible inputs, follow [data preparation](references/inputs.md#prepare-external-data) and prepare the missing artifacts.
-Ask only for facts that cannot be recovered from the supplied data.
+Read existing normalization attributes without modifying the source. If statistics are missing, follow the [writable-copy procedure](references/inputs.md#image-statistics-and-focus) before inference.
 For data without tracking, follow the [independent-instance table contract](references/inputs.md#data-without-tracking).
 For supported nuclear labels, replace `cell_index` with `labels` in the configuration.
 The same `embed` command prepares independent cell/frame instances before inference.
@@ -36,6 +36,17 @@ flowchart LR
     E --> O["Raw embeddings + source identities"]
 ```
 
+## Smoke test before scaling up
+
+1. Copy the configuration and keep its paths valid. For coordinate input, write a separate cell index for one representative field with the selected channels and a few cells and frames. For label input, restrict `labels.perturbation_wells` to one small well. This includes every field in that well.
+2. Apply the [crop boundary check](references/inputs.md#images-and-coordinates) to the trial and full cell selections. Preview centered crops against their source images, including a retained observation near the edge. Verify the channel, frame and absence of padding. Run the same checkpoint and recipe into a fresh trial directory and record elapsed time.
+3. Open the trial's `predictions.zarr`. Match its observation keys (experiment, cell ID and marker) to the selected, included observations. Account for exclusions. Require exactly one finite vector per included observation and the expected feature dimension for the selected encoder.
+
+Report the trial scope, elapsed time and checks. Stop on failure and diagnose the trial before scaling up.
+Estimate full-run time from comparable observations or comparison groups; identify startup costs and uncertainty.
+Confirm the full scope with the user unless they already authorized that exact scope.
+Restore the full input and use a separate output directory for the full run.
+
 ```sh
 dynacell embed --config /path/to/embedding.yml --output results/embed
 ```
@@ -45,6 +56,6 @@ Check source-image correspondence on a small sample before full inference.
 Preserve cell identities and checkpoint provenance.
 Keep generated instance identifiers separate from biological track identities.
 
-Run the CLI after resolving required inputs and report output paths and validation results.
+Report the output paths and validation results.
 The runner verifies checkpoint checksums and rejects classifier configurations.
 Pass `predictions.zarr` to phenotype for control normalization and population analysis.
