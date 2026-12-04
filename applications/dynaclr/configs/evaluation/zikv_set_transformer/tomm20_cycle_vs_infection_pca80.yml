@@ -31,12 +31,14 @@ units13:
   "07_01": 07_01_SEC61B_TOMM20_G3BP1
   "04_10": 04_10_TOMM20
 
+# SET_CLASSIFIER_ROOT can point to the external checkout containing set_classifier/train.py.
 pinned_root: figure_inputs/ops_set_classifier_ab11b56
 hydra_config_dir: set_classifier_hydra
 hydra_train_config: train_tomm20_set_classifier
 hydra_eval_config: eval_tomm20_set_classifier
 work_dir: /hpc/projects/intracellular_dashboard/organelle_dynamics/infectomics-to-ops/implementation/tomm20_cycle_vs_infection/01_dynaclr_tomm20_pca80_2h
-fig_dir: figure_inputs/25_tomm20_set_classifier_cycle_vs_infection
+# Relative figure and log directories are under work_dir.
+fig_dir: 25_tomm20_set_classifier_cycle_vs_infection
 
 tau_start: -8
 tau_stop: 12

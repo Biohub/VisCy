@@ -1,6 +1,11 @@
-"""Set-classifier export: lineage label rule, representative frames, FOV folds, matched pools and pinned dumps."""
+"""Set-classifier export tests.
+
+For the external loader round trip, point SET_CLASSIFIER_ROOT at the pinned
+checkout and run this module with `uv run --with hydra-core pytest`.
+"""
 
 import importlib.util
+import os
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +18,15 @@ spec = importlib.util.spec_from_file_location("tomm20_set_classifier", ROOT / "t
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 CFG = m.load_config(CONFIG)
+
+
+def test_external_checkout_and_output_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("SET_CLASSIFIER_ROOT", str(tmp_path))
+    cfg = m.load_config(CONFIG)
+    assert Path(cfg["pinned_root"]) == tmp_path
+    assert Path(cfg["fig_dir"]).parent == Path(cfg["work_dir"])
+    assert Path(cfg["run"]["log_dir"]).parent == Path(cfg["work_dir"])
+    assert Path(cfg["hydra_config_dir"]).is_dir()
 
 
 def synthetic_frames(seed=0):
@@ -156,7 +170,9 @@ def test_dropped_infection_classs_absent_from_every_split(exported):
 
 def test_dumps_round_trip_through_pinned_load_dataset(exported, tmp_path):
     if not (Path(CFG["pinned_root"]) / "set_classifier/train.py").is_file():
-        pytest.skip("The external set-classifier checkout is required for this integration test.")
+        if "SET_CLASSIFIER_ROOT" in os.environ:
+            pytest.fail("SET_CLASSIFIER_ROOT must contain set_classifier/train.py")
+        pytest.skip("Set SET_CLASSIFIER_ROOT to run the external classifier integration test.")
     train = m.pinned_train(CFG)
     _, _, reps, _, _, pools, _, _ = exported
     emb = reps[m.pc_columns(CFG)].to_numpy(np.float32)
