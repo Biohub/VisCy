@@ -16,6 +16,22 @@ import anndata as ad
 import numpy as np
 
 
+def _hpi_bins(hpi: np.ndarray, bin_hours: float) -> np.ndarray:
+    """Return ``floor(hpi / bin_hours)`` as integer bin indices, rejecting non-finite HPI.
+
+    ``np.floor(nan).astype(int)`` is ``INT64_MIN``, which would silently select an
+    arbitrary reference bin, so NaN or infinite HPI raises instead.
+    """
+    hpi = np.asarray(hpi, dtype=float)
+    non_finite = ~np.isfinite(hpi)
+    if non_finite.any():
+        raise ValueError(
+            f"{int(non_finite.sum())} of {hpi.size} hours-post-perturbation values are non-finite (NaN or inf); "
+            "every cell needs a finite HPI to be matched to a control bin."
+        )
+    return np.floor(hpi / bin_hours).astype(int)
+
+
 @dataclass
 class ControlReference:
     """Robust control-reference statistics for one plate at one bin width.
@@ -67,8 +83,13 @@ class ControlReference:
         np.ndarray
             ``(N, D)`` robust z-scored embeddings. A bin with no control cells
             borrows statistics from the nearest occupied bin.
+
+        Raises
+        ------
+        ValueError
+            If any ``hpi`` value is NaN or infinite.
         """
-        bins = np.floor(np.asarray(hpi) / self.bin_hours).astype(int)
+        bins = _hpi_bins(hpi, self.bin_hours)
         rows = self._reference_row(bins)
         mad = np.where(self.mad[rows] == 0, 1.0, self.mad[rows])
         return (x - self.median[rows]) / mad
@@ -141,7 +162,7 @@ def control_reference_stats(
         plate_mask = is_control & (obs[experiment_key] == plate).to_numpy()
         plate_x = x[plate_mask]
         plate_hpi = obs[hpi_key].to_numpy()[plate_mask]
-        plate_bins = np.floor(plate_hpi / bin_hours).astype(int)
+        plate_bins = _hpi_bins(plate_hpi, bin_hours)
 
         bin_indices = []
         medians = []
