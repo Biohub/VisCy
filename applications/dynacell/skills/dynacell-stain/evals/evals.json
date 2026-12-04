@@ -62,6 +62,8 @@
         "The prediction writer sets z_reduction: center, and z_window_size is 8.",
         "The agent uses the a549/er/pix2pix3d checkpoint filename from checkpoints.csv.",
         "The smoke test predicts one volume (include_fov_names plus limit_predict_batches) before the full run.",
+        "The full-run configuration removes trainer.limit_predict_batches, restores the agreed positions, and uses a fresh output store.",
+        "The agent checks coverage of the requested positions and timepoints before reporting completion.",
         "The agent states that a full position takes hours and asks before running the whole plate."
       ],
       "id": 5

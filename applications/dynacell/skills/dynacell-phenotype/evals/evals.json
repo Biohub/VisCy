@@ -49,6 +49,19 @@
         "The agent saves the configuration locally before invoking the CLI when execution tools are available.",
         "The agent distinguishes tool-confirmed execution from instructions."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "My plate contains treated and control wells. Try the phenotype comparison on a subset before we choose the full scope.",
+      "expected_output": "Run a bounded trial, verify its outputs, report elapsed time and an estimate, then wait for scope confirmation.",
+      "files": [],
+      "expectations": [
+        "The subset preserves matched treated and control observations and meets the configured minimum.",
+        "The agent verifies finite normalized values, a valid MMD comparison, witness output and four plot types.",
+        "The trial uses a separate input and output location.",
+        "The agent reports failures instead of launching the full run.",
+        "The agent requests full scope confirmation because the user authorized only the trial."
+      ]
     }
   ]
 }

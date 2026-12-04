@@ -51,6 +51,11 @@ Use existing cell coordinates when available.
 Otherwise, run an appropriate segmentation or detection method and extract cell centers.
 Record the method and parameters.
 Convert crop-relative coordinates into native image coordinates.
+For every selected cell, check the full extraction window before resizing or cropping to the model input.
+Use the recipe’s native-pixel dimensions, rounding and recorded centroid. Keep the cell centered in the window.
+Exclude any observation whose window extends outside the acquired image. Record its identity and exclusion reason.
+Never shift a window inward, clip it, or pad it to retain an edge cell.
+Use coordinates and source bounds for this decision. Dark pixels inside the acquired image can be genuine signal.
 Tracking is optional for observation sampling.
 Keep unavailable track identifiers null.
 
@@ -151,12 +156,17 @@ The FOV tracking-format tables include all detected instances, including those e
 ### Image statistics and focus
 
 The runner currently requires image normalization metadata for every encoder, including CELL-DINO.
-Compute missing statistics on the prepared store:
+First inspect the original store read-only. Reuse compatible normalization attributes when present.
+If attributes are missing, create an independent writable copy of the complete OME-Zarr store in a new working location.
+Do not use a symlink or hard-linked copy: metadata writes could reach the original.
+Point `labels.store` or the working cell index’s `store_path` at the copy. Preserve the original paths in preparation provenance.
+Run the generator only on the working copy. Reopen the copy and verify the required statistics for the selected channels and positions.
+If a writable copy is unavailable, stop before writing and report the missing statistics. The current reader requires in-store attributes.
 
 ```python
 from viscy_utils.meta_utils import generate_normalization_metadata
 
-generate_normalization_metadata("/absolute/path/images.zarr", num_workers=1)
+generate_normalization_metadata("/absolute/path/working-copy/images.zarr", num_workers=1)
 ```
 
 This writes normalization attributes into the image store.
