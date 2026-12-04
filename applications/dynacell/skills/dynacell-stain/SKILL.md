@@ -123,9 +123,13 @@ voxel size, normalization) before changing the model.
 ## Stage 6: Full run
 
 Estimate the time from [setup](references/setup.md#hardware) and the number of
-positions x timepoints, tell the user, and agree on the scope. Remove
-`include_fov_names` (or list the positions they want), use a new
-`output_store`, and run. For many organelles, run one config per checkpoint.
+positions x timepoints, tell the user, and agree on the scope.
+Copy the smoke configuration to a full-run configuration. Remove `trainer.limit_predict_batches`
+from the YAML and any command-line overrides. Remove `include_fov_names` for a full plate,
+or set it to the agreed positions. Select a new `output_store` and run.
+For each position, verify that prediction wrote every requested timepoint.
+A successful exit or the dimensions of a preallocated store alone cannot establish coverage.
+For many organelles, run one config per checkpoint.
 
 Report: output store paths and channel names, checkpoint files, runtime commit,
 and any subset.
