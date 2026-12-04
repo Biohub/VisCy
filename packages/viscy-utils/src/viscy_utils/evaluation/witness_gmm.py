@@ -94,7 +94,6 @@ class GmmLabelResult:
 def fit_gmm_labels(
     scores_1d: NDArray,
     pos_threshold: float = 0.8,
-    n_components: int = 2,
     n_init: int = 5,
     random_state: int = 42,
     separation_eps: float = 2.0,
@@ -116,8 +115,6 @@ def fit_gmm_labels(
     pos_threshold : float, optional
         Posterior of the remodeled component at or above which a cell is a
         confident positive. By default 0.8.
-    n_components : int, optional
-        Number of mixture components. By default 2.
     n_init : int, optional
         Number of EM initializations (best kept). By default 5.
     random_state : int, optional
@@ -153,15 +150,15 @@ def fit_gmm_labels(
         raise ValueError(f"covariance_type must be 'full' or 'tied', got {covariance_type!r}")
     if scores_1d.size == 0:
         raise ValueError("scores_1d must contain at least one score")
-    if fit_scores.size < n_components:
-        raise ValueError(f"fit_scores_1d must contain at least {n_components} scores; got {fit_scores.size}")
+    if fit_scores.size < 2:
+        raise ValueError(f"fit_scores_1d must contain at least 2 scores; got {fit_scores.size}")
     if not np.isfinite(scores_1d).all() or not np.isfinite(fit_scores).all():
         raise ValueError("witness scores must all be finite")
     X = scores_1d.reshape(-1, 1)
     X_fit = fit_scores.reshape(-1, 1)
 
     gmm = GaussianMixture(
-        n_components=n_components,
+        n_components=2,
         covariance_type=covariance_type,
         random_state=random_state,
         n_init=n_init,
