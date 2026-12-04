@@ -735,7 +735,6 @@ class TripletDataModule(HCSDataModule):
             pre_augmentation_transforms.append(
                 BatchedZoomd(
                     keys=list(self.source_channel),
-                    scale_factor=None,
                     size=(target_z, *target_yx),
                     mode="nearest-exact",
                 )

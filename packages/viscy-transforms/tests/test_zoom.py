@@ -65,3 +65,11 @@ def test_batched_zoom_roundtrip():
     zoomed_out = zoom_out(zoomed_in)
 
     assert torch.all(data == zoomed_out)
+
+
+def test_batched_zoom_size_only_construction():
+    """``size`` alone is enough; ``scale_factor`` defaults to ``None``."""
+    img = torch.rand(2, 1, 4, 10, 10)
+    assert BatchedZoom(size=(4, 16, 16), mode="nearest-exact")(img).shape == (2, 1, 4, 16, 16)
+    out = BatchedZoomd(keys=["image"], size=(4, 16, 16), mode="nearest-exact")({"image": img})
+    assert out["image"].shape == (2, 1, 4, 16, 16)

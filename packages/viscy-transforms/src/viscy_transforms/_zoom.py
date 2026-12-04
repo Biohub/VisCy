@@ -23,7 +23,7 @@ class BatchedZoom(Transform):
     Parameters
     ----------
     scale_factor : float | tuple[float, float, float] | None
-        Multiplier for spatial size. Must be ``None`` when ``size`` is set.
+        Multiplier for spatial size. Must be ``None`` (the default) when ``size`` is set.
     mode : str
         Interpolation algorithm. Options:
         - "nearest": Nearest neighbor interpolation
@@ -63,7 +63,8 @@ class BatchedZoom(Transform):
 
     def __init__(
         self,
-        scale_factor: float | tuple[float, float, float] | None,
+        scale_factor: float | tuple[float, float, float] | None = None,
+        *,
         mode: Literal[
             "nearest",
             "nearest-exact",
@@ -121,7 +122,7 @@ class BatchedZoomd(MapTransform):
     keys : Sequence[str]
         Keys of the data dictionary to apply zoom to.
     scale_factor : float | tuple[float, float, float] | None
-        Multiplier for spatial size. Must be ``None`` when ``size`` is set.
+        Multiplier for spatial size. Must be ``None`` (the default) when ``size`` is set.
     mode : str
         Interpolation algorithm. See :class:`BatchedZoom` for options.
     align_corners : bool | None
@@ -157,7 +158,8 @@ class BatchedZoomd(MapTransform):
     def __init__(
         self,
         keys: Sequence[str],
-        scale_factor: float | tuple[float, float, float] | None,
+        scale_factor: float | tuple[float, float, float] | None = None,
+        *,
         mode: Literal[
             "nearest",
             "nearest-exact",
