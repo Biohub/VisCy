@@ -113,7 +113,7 @@ def audit_focus_slice(zarr_path: str | Path, channel_name: str) -> dict:
     Reads each FOV's ``focus_slice.{channel_name}.per_timepoint`` indices (written
     by :class:`FocusSliceMetric`) and flags timepoints where detection landed at a
     stack edge (``z == 0`` or ``z == Z - 1``) — the signature of a failed in-focus
-    search on a 3D stack. The check is **Z-depth-aware**: for a 2D acquisition
+    search on a 3D stack. The check is **Z-depth-aware** per FOV: for a 2D FOV
     (``Z == 1``) ``focus_from_transverse_band`` returns the trivial slice ``0`` for
     every timepoint, so z=0 is expected and nothing is flagged.
 
@@ -129,50 +129,53 @@ def audit_focus_slice(zarr_path: str | Path, channel_name: str) -> dict:
     dict
         Summary with keys:
 
-        ``z_depth`` : int
-            Z size of the stack.
+        ``z_depths`` : list[int]
+            Sorted distinct Z sizes of the audited FOVs.
         ``is_2d`` : bool
-            ``True`` when ``z_depth == 1`` (edge check is skipped, no flags).
+            ``True`` when every audited FOV has ``Z == 1`` (no flags).
         ``n_fovs`` : int
             FOVs carrying focus metadata for ``channel_name``.
         ``n_timepoints_total`` : int
             Total (fov, timepoint) focus indices audited.
         ``n_suspect`` : int
-            Count of edge (``0`` or ``Z-1``) indices — always ``0`` when 2D.
+            Count of edge (``0`` or ``Z-1``) indices in 3D FOVs.
         ``fovs_affected`` : dict[str, int]
             ``{fov_name: suspect_timepoint_count}`` for FOVs with any suspect index.
         ``valid_focus`` : dict
-            ``min``/``max``/``mean``/``median`` over non-edge indices (``None`` if 2D
-            or no valid index exists).
+            ``min``/``max``/``mean``/``median`` over non-edge indices of 3D FOVs
+            (``None`` if no such index exists).
     """
     per_fov: dict[str, np.ndarray] = {}
-    z_depth: int | None = None
+    z_depth_by_fov: dict[str, int] = {}
     with open_ome_zarr(zarr_path, mode="r") as plate:
         for name, pos in plate.positions():
             focus_meta = pos.zattrs.get("focus_slice", {}).get(channel_name)
             if focus_meta is None:
                 continue
-            if z_depth is None:
-                z_depth = int(pos["0"].shape[-3])
+            z_depth_by_fov[name] = int(pos["0"].shape[-3])
             per_tp = focus_meta["per_timepoint"]
             per_fov[name] = np.array([per_tp[str(t)] for t in range(len(per_tp))], dtype=int)
 
     if not per_fov:
         raise KeyError(f"No focus_slice metadata for channel {channel_name!r} in {zarr_path}")
 
-    is_2d = z_depth == 1
+    is_2d = all(z == 1 for z in z_depth_by_fov.values())
     all_idx = np.concatenate(list(per_fov.values()))
-    if is_2d:
-        suspect_mask_by_fov = {name: np.zeros_like(idx, dtype=bool) for name, idx in per_fov.items()}
-    else:
-        suspect_mask_by_fov = {name: (idx == 0) | (idx == z_depth - 1) for name, idx in per_fov.items()}
+    # Edge check per FOV against that FOV's own Z depth; 2D FOVs are never flagged.
+    suspect_mask_by_fov = {
+        name: np.zeros_like(idx, dtype=bool)
+        if z_depth_by_fov[name] == 1
+        else (idx == 0) | (idx == z_depth_by_fov[name] - 1)
+        for name, idx in per_fov.items()
+    }
 
     fovs_affected = {name: int(mask.sum()) for name, mask in suspect_mask_by_fov.items() if mask.any()}
     n_suspect = sum(fovs_affected.values())
 
-    valid = None if is_2d else all_idx[(all_idx != 0) & (all_idx != z_depth - 1)]
+    valid_parts = [idx[~suspect_mask_by_fov[name]] for name, idx in per_fov.items() if z_depth_by_fov[name] > 1]
+    valid = np.concatenate(valid_parts) if valid_parts else np.array([], dtype=int)
     valid_focus = None
-    if valid is not None and valid.size:
+    if valid.size:
         valid_focus = {
             "min": int(valid.min()),
             "max": int(valid.max()),
@@ -181,7 +184,7 @@ def audit_focus_slice(zarr_path: str | Path, channel_name: str) -> dict:
         }
 
     return {
-        "z_depth": z_depth,
+        "z_depths": sorted(set(z_depth_by_fov.values())),
         "is_2d": is_2d,
         "n_fovs": len(per_fov),
         "n_timepoints_total": int(all_idx.size),

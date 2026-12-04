@@ -81,7 +81,8 @@ def audit_focus(data_path: str, channel: str):
     """
     summary = audit_focus_slice(data_path, channel)
     click.echo(f"## Focus-slice audit — `{channel}`")
-    click.echo(f"- Z depth: {summary['z_depth']}" + (" (2D — focus check N/A)" if summary["is_2d"] else ""))
+    z_depths = ", ".join(map(str, summary["z_depths"]))
+    click.echo(f"- Z depth: {z_depths}" + (" (2D — focus check N/A)" if summary["is_2d"] else ""))
     click.echo(f"- FOVs audited: {summary['n_fovs']}")
     click.echo(f"- Timepoints audited: {summary['n_timepoints_total']}")
     click.echo(f"- Suspect (edge) indices: {summary['n_suspect']}")
