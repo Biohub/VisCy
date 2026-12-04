@@ -15,6 +15,9 @@ def test_occlusion_includes_the_last_row_and_column():
 @pytest.mark.parametrize("cmap", ["magma", "icefire", "light:#5A9"])
 def test_saliency_to_rgb_matplotlib_and_seaborn_colormaps(cmap):
     """``magma`` is matplotlib's; ``icefire`` is registered by seaborn; ``light:`` needs the seaborn fallback."""
+    if cmap != "magma":
+        # seaborn is optional for viscy-utils and absent from its CI environment.
+        pytest.importorskip("seaborn")
     rgb = saliency_to_rgb(torch.linspace(-1, 1, 2 * 4 * 5).reshape(2, 4, 5), cmap=cmap, clip_value=1.0)
     assert rgb.shape == (2, 3, 4, 5)
     assert rgb.min() >= 0 and rgb.max() <= 1
