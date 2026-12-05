@@ -147,10 +147,12 @@ For per-experiment and pooled biological comparisons, the representation
 defaults to a Gaussian-smoothed, time-matched control median; one fixed,
 normal-consistent control MAD per embedding dimension; and a pooled,
 marker-specific unwhitened PCA retaining at least 80% explained variance. The
-CLI records the selected component count separately for every marker under
-`<output_dir>/representation/<experiment>_<marker>/`, next to
-`<experiment>_<marker>_mmd_results.csv`, so the per-store jobs of one block
-never share an output file. Inputs must contain `experiment`, `marker`,
+CLI records the selected component count separately for every marker. A
+per-experiment run writes it under `<output_dir>/representation/<stem>/`, next
+to `<stem>_mmd_results.csv`, where `<stem>` joins the store's experiment and
+its sorted markers with `_` (`<experiment>_<marker>` for a per-marker store), so
+the per-store jobs of one block never share an output file. A pooled run writes
+it under `<output_dir>/representation/`. Inputs must contain `experiment`, `marker`,
 `perturbation`, and `hours_post_perturbation` metadata.
 
 To reproduce the historical raw-embedding behavior, set:
