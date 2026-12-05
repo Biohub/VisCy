@@ -101,3 +101,43 @@ def test_flat_requires_output_dir(tmp_path):
     combined = _combined_zarr(tmp_path)
     with pytest.raises(ValueError, match="output-dir is required"):
         split_embeddings(combined, keep_combined=True)
+
+
+def _zarr_with_missing_key(tmp_path, column):
+    """Two cells; the second has no value in ``column``."""
+    obs = pd.DataFrame({"experiment": ["ds_a", "ds_a"], "marker": ["SEC61B", "SEC61B"]}, index=["0", "1"])
+    obs[column] = pd.array([obs[column].iloc[0], None], dtype=object)
+    adata = ad.AnnData(X=np.ones((2, 4), dtype=np.float32), obs=obs)
+    path = tmp_path / "embeddings.zarr"
+    write_anndata_zarr(adata, path)
+    return path
+
+
+@pytest.mark.parametrize("column", ["experiment", "marker"])
+def test_route_by_dataset_rejects_missing_key_before_writing(tmp_path, column):
+    combined = _zarr_with_missing_key(tmp_path, column)
+    root = tmp_path / "datasets"
+    with pytest.raises(ValueError, match=f"missing '{column}'"):
+        split_embeddings(combined, route_by_dataset=True, model_family=MF, run=RUN, ckpt_name=CKPT, datasets_root=root)
+    assert combined.exists()
+    assert not root.exists()
+
+
+def test_flat_rejects_missing_group_key_before_writing(tmp_path):
+    combined = _zarr_with_missing_key(tmp_path, "marker")
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="missing 'marker'"):
+        split_embeddings(combined, output_dir=out, group_by="marker")
+    assert combined.exists()
+    assert not out.exists()
+
+
+def test_combined_kept_when_outputs_collide(tmp_path):
+    """Two groups writing one path lose rows, so the source must survive."""
+    obs = pd.DataFrame({"experiment": ["x_y", "y"], "marker": ["a", "a_x"]}, index=["0", "1"])
+    adata = ad.AnnData(X=np.ones((2, 4), dtype=np.float32), obs=obs)
+    combined = tmp_path / "embeddings.zarr"
+    write_anndata_zarr(adata, combined)
+    with pytest.raises(RuntimeError, match="not removing"):
+        split_embeddings(combined, output_dir=tmp_path / "out", group_by="experiment", prefix_by="marker")
+    assert combined.exists()

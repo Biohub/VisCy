@@ -112,6 +112,7 @@ def split_embeddings(
     if keep_combined:
         click.echo(f"\nKeeping combined zarr: {input_path}")
     else:
+        _verify_partition(adata.obs_names, written, input_path)
         click.echo(f"\nRemoving combined zarr: {input_path}")
         import shutil
 
@@ -122,7 +123,11 @@ def split_embeddings(
 
 
 def _require_obs_columns(adata, columns: list[str]) -> None:
-    """Raise if any required obs column is missing."""
+    """Raise if any required obs column is absent or has missing values.
+
+    A missing value matches no group, so its rows would be silently dropped
+    from every output store.
+    """
     for col in columns:
         if col not in adata.obs.columns:
             raise ValueError(
@@ -130,6 +135,32 @@ def _require_obs_columns(adata, columns: list[str]) -> None:
                 f"Available columns: {sorted(adata.obs.columns)}. "
                 "Re-run the predict step with the updated pipeline to include metadata."
             )
+        n_missing = int(adata.obs[col].isna().sum())
+        if n_missing:
+            raise ValueError(
+                f"{n_missing} of {adata.n_obs} embedding rows are missing '{col}'; "
+                "every row needs a value to be routed to an output store."
+            )
+
+
+def _verify_partition(source_names, written: list[Path], input_path: Path) -> None:
+    """Raise unless every source row appears exactly once across ``written``."""
+    from collections import Counter
+
+    import zarr
+    from anndata.io import read_elem
+
+    written_names: Counter = Counter()
+    for path in set(written):
+        obs = read_elem(zarr.open_group(str(path), mode="r")["obs"])
+        written_names.update(obs.index)
+    if written_names != Counter(source_names):
+        lost = sum((Counter(source_names) - written_names).values())
+        extra = sum((written_names - Counter(source_names)).values())
+        raise RuntimeError(
+            f"Split outputs do not partition {input_path}: {lost} row(s) missing and "
+            f"{extra} unexpected across {len(set(written))} store(s); not removing the combined zarr."
+        )
 
 
 def _write_flat(adata, output_dir: Path, *, group_by: str, prefix_by: str | None) -> list[Path]:
