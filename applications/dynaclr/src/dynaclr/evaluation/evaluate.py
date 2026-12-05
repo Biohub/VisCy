@@ -19,6 +19,7 @@ import click
 import yaml
 
 from dynaclr.evaluation.evaluate_config import EvaluationConfig
+from dynaclr.evaluation.paths import EMBEDDINGS_DIR
 from viscy_utils.cli_utils import load_config
 
 _Z_REDUCTION_CLASS = "viscy_transforms.BatchedChannelWiseZReductiond"
@@ -575,9 +576,14 @@ def prepare_configs(config: Path, embeddings_glob: str | None = None) -> None:
     # Derive it per-model from the embeddings glob instead: the canonical
     # {ckpt}/embeddings dir's parent IS that model's {ckpt} tree, so labels/,
     # linear_classifiers/, plots/ land beside embeddings/. The legacy
-    # predict-based flow (no glob), and a glob spanning several datasets (no
-    # single {ckpt} tree), keep the YAML's output_dir verbatim.
-    if embeddings_glob and _glob_has_single_dir(embeddings_glob):
+    # predict-based flow (no glob), a glob spanning several datasets (no single
+    # {ckpt} tree), and stores outside an embeddings/ dir (whose parent is not a
+    # {ckpt} tree) keep the YAML's output_dir verbatim.
+    if (
+        embeddings_glob
+        and _glob_has_single_dir(embeddings_glob)
+        and Path(embeddings_glob).parent.name == EMBEDDINGS_DIR
+    ):
         output_dir = _embeddings_dir(output_dir=Path(eval_cfg.output_dir), embeddings_glob=embeddings_glob).parent
     else:
         output_dir = Path(eval_cfg.output_dir)

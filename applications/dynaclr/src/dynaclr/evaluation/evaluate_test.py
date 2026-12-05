@@ -209,6 +209,22 @@ def test_prepare_configs_lc_reads_the_glob_directory(tmp_path, capsys):
     assert lc["embeddings_path"] == str(ckpt / "embeddings")
 
 
+def test_prepare_configs_stores_outside_embeddings_dir_keep_yaml_output_dir(tmp_path, capsys):
+    """Stores directly under {ckpt} (no embeddings/ dir) leave outputs at the YAML output_dir."""
+    ckpt = tmp_path / "ds_a" / "2-phenotyping" / "predictions" / "DynaCLR" / "run" / "ckpt"
+    for marker in ("SEC61B", "TOMM20"):
+        (ckpt / f"{marker}.zarr").mkdir(parents=True)
+    config = _write_eval_config(tmp_path, ["linear_classifiers"], **_LC_STEP)
+
+    prepare_configs(config, embeddings_glob=f"{ckpt}/*.zarr")
+
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["output_dir"] == str(tmp_path / "static_out")
+    lc = yaml.safe_load(Path(manifest["linear_classifiers"]).read_text())
+    assert lc["embeddings_path"] == str(ckpt)
+    assert not (ckpt.parent / "configs").exists()
+
+
 def test_prepare_configs_multi_dataset_glob_keeps_yaml_output_dir(tmp_path, capsys):
     """A glob spanning datasets has no single {ckpt} tree, so outputs stay at the YAML output_dir."""
     root = tmp_path / "datasets"
