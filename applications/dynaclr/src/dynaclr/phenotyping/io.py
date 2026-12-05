@@ -214,16 +214,22 @@ def ensure_labels(output: Path, fov: str, source: Position):
         # already initialized. This critical section also owns row/well creation.
         import copy
 
-        source_ome = attrs_at(source.path.parents[2]).get("ome", {})
+        # NGFF 0.5 nests declarations under "ome"; 0.4 keeps them at the root
+        # with their own "version", which the 0.5 container replaces.
+        source_attrs = attrs_at(source.path.parents[2])
+        source_ome = source_attrs.get("ome", source_attrs)
         if "plate" in source_ome:
             plate = copy.deepcopy(source_ome["plate"])
+            plate.pop("version", None)
             plate["wells"] = [well for well in plate.get("wells", []) if well["path"] in root]
             root.attrs["ome"] = {"version": "0.5", "plate": plate}
         well_path = "/".join(fov.split("/")[:2])
         well = root[well_path]
-        well_ome = attrs_at(source.path.parent).get("ome", {})
+        well_attrs = attrs_at(source.path.parent)
+        well_ome = well_attrs.get("ome", well_attrs)
         if "well" in well_ome:
             metadata = copy.deepcopy(well_ome["well"])
+            metadata.pop("version", None)
             metadata["images"] = [image for image in metadata.get("images", []) if image["path"] in well]
         else:
             metadata = {"images": [{"path": name} for name in well.group_keys()]}

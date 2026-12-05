@@ -349,6 +349,44 @@ def test_coordinate_mismatch_and_hcs_native_label_metadata(dataset):
     assert root["A/1"].attrs["ome"]["well"]["images"] == [{"path": "0000"}]
 
 
+def test_hcs_label_metadata_from_ngff_v04_source(tmp_path):
+    """A v0.4 (Zarr v2) source keeps plate and well declarations at the root of attrs."""
+    import zarr
+
+    source = tmp_path / "source.zarr"
+    root = zarr.open_group(str(source), mode="w", zarr_format=2)
+    root.attrs["plate"] = {
+        "version": "0.4",
+        "name": "test",
+        "rows": [{"name": "A"}],
+        "columns": [{"name": "1"}],
+        "wells": [{"path": "A/1", "rowIndex": 0, "columnIndex": 0}],
+    }
+    root.require_group("A/1").attrs["well"] = {"version": "0.4", "images": [{"path": "0000"}]}
+    position = root.require_group("A/1/0000")
+    position.attrs["multiscales"] = [
+        {
+            "version": "0.4",
+            "axes": [
+                {"name": "t", "type": "time", "unit": "second"},
+                {"name": "c", "type": "channel"},
+                *[{"name": a, "type": "space", "unit": "micrometer"} for a in ("z", "y", "x")],
+            ],
+            "datasets": [{"path": "0", "coordinateTransformations": [{"type": "scale", "scale": [1, 1, 1, 1, 1]}]}],
+        }
+    ]
+    position.attrs["omero"] = {"channels": [{"label": "Phase3D"}]}
+    position.create_array("0", shape=(2, 1, 3, 4, 5), dtype=np.float32)
+    output = tmp_path / "out"
+    ensure_labels(output, "A/1/0000", read_position(source / "A/1/0000"))
+
+    labels = zarr.open_group(str(output / "segmentations.ome.zarr"), mode="r")
+    plate = labels.attrs["ome"]["plate"]
+    assert plate["wells"] == [{"path": "A/1", "rowIndex": 0, "columnIndex": 0}]
+    assert plate["rows"] == [{"name": "A"}] and "version" not in plate
+    assert labels["A/1"].attrs["ome"]["well"] == {"images": [{"path": "0000"}]}
+
+
 def test_identity_transform_is_noop_and_unknown_transform_rejected(tmp_path):
     path = tmp_path / "tracking.zarr"
     group = _write_position(path, np.zeros((2, 1, 1, 4, 5), np.uint32), ["labels"])
