@@ -1,4 +1,4 @@
-"""Upload the 12 released A549 dynacell checkpoints to biohub/dynacell-checkpoints on HF Hub.
+"""Upload the 12 released A549 dynacell checkpoints to biohub/DynaCell on HF Hub.
 
 The repo is private and lives in the biohub "Dynacell" resource group (see
 AGENT.md). Run this from the HPC where checkpoints are stored:
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from huggingface_hub import HfApi, create_repo
 
-REPO_ID = "biohub/dynacell-checkpoints"
+REPO_ID = "biohub/DynaCell"
 # biohub "Dynacell" resource group (see AGENT.md).
 RESOURCE_GROUP_ID = "6a234bb4507cbbbb04456767"
 

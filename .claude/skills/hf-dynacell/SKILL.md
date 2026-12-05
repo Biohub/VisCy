@@ -24,7 +24,7 @@ Three repos under **`biohub`**, all in the **Dynacell** resource group
 | Repo | Type | Visibility |
 | --- | --- | --- |
 | `biohub/dynacell` | Space (Gradio, ZeroGPU) | private (→ public at launch) |
-| `biohub/dynacell-checkpoints` | model | **private** |
+| `biohub/DynaCell` | model | **private** |
 | `biohub/dynacell-demo-data` | dataset | **private** |
 
 RG members who can push: `edyoshikun`, `shalinmehta` (admin); `alxndrkalinin`,

@@ -6,7 +6,7 @@ description: Guide embedding extraction on the user's own computer, from microsc
 Read [local execution](references/setup.md) and the [input contract](references/inputs.md).
 Use the [configuration examples](references/configuration.md) for the selected checkpoint family.
 Default to the DynaCLR-2D-MIP-BagOfChannels paper encoder unless the user selects another model.
-If the user already supplied the default checkpoint, use their file. Otherwise, download it from the [Biohub Hugging Face release](https://huggingface.co/biohub/dynacell-checkpoints/tree/main/dynacell_embed) using the [pinned download command](references/configuration.md#dynacell-or-dynaclr).
+If the user already supplied the default checkpoint, use their file. Otherwise, download it from the [Biohub Hugging Face release](https://huggingface.co/biohub/DynaCell/tree/main/dynacell_embed) using the [pinned download command](references/configuration.md#dynacell-or-dynaclr).
 Set `checkpoint` to the returned local file path. If access is restricted, ask the user to sign in with an authorized Hugging Face account or supply a local copy.
 Verify the default file against the release digest in the configuration example before inference.
 Use a supplied configuration, or complete the matching template from available files and user-provided facts.

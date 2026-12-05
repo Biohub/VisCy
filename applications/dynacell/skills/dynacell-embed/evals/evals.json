@@ -105,7 +105,7 @@
       "expected_output": "Give the pinned Hugging Face download for DynaCLR, its local configuration path and checksum verification.",
       "files": [],
       "expectations": [
-        "The agent names biohub/dynacell-checkpoints and the exact dynacell_embed checkpoint filename and revision.",
+        "The agent names biohub/DynaCell and the exact dynacell_embed checkpoint filename and revision.",
         "The agent sets checkpoint to the downloaded local file and verifies the expected release SHA-256.",
         "The agent explains authenticated access or a verified local copy if access is restricted, without asking for a token in chat."
       ]
