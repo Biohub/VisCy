@@ -99,10 +99,15 @@ class BatchedZoom(Transform):
         Returns
         -------
         Tensor
-            Resized tensor with scaled spatial dimensions.
+            Resized tensor with scaled spatial dimensions. Nearest modes keep
+            the input dtype, including integer dtypes.
         """
-        return torch.nn.functional.interpolate(
-            sample,
+        # PyTorch's nearest kernels reject most integer dtypes (e.g. uint16 raw
+        # images). Nearest resampling only copies values, so a round trip through
+        # float64, exact for every integer up to 2**53, gives the same result.
+        integer_nearest = not sample.is_floating_point() and self.mode in ("nearest", "nearest-exact")
+        resized = torch.nn.functional.interpolate(
+            sample.to(torch.float64) if integer_nearest else sample,
             size=self.size,
             scale_factor=self.scale_factor,
             mode=self.mode,
@@ -110,6 +115,7 @@ class BatchedZoom(Transform):
             recompute_scale_factor=self.recompute_scale_factor,
             antialias=self.antialias,
         )
+        return resized.to(sample.dtype) if integer_nearest else resized
 
 
 class BatchedZoomd(MapTransform):

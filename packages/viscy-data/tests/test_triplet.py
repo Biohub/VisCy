@@ -920,3 +920,17 @@ def test_reference_pixel_size_rejects_unknown_units(tmp_path, unit, match):
             final_yx_patch_size=(32, 32),
             reference_pixel_size=0.25,
         )
+
+
+@mark.parametrize("reference_pixel_size", [0.25, 0.5])
+def test_reference_pixel_size_rescales_integer_patches(tmp_path, reference_pixel_size):
+    """Raw uint16 patches rescale like float ones and keep their dtype."""
+    uint16_paths = _build_spacing_store(tmp_path / "uint16", "micrometer", (1.0, 0.25, 0.25), dtype=np.uint16)
+    float_paths = _build_spacing_store(tmp_path / "float32", "micrometer", (1.0, 0.25, 0.25))
+    settings = {"final_yx_patch_size": (16, 16), "reference_pixel_size": reference_pixel_size}
+    _, raw, anchor = _predict_anchor(*uint16_paths, **settings)
+    _, _, float_anchor = _predict_anchor(*float_paths, **settings)
+    assert raw.dtype == torch.uint16
+    assert anchor.dtype == torch.uint16
+    assert float_anchor.dtype == torch.float32
+    assert torch.equal(anchor.to(torch.float32), float_anchor)
