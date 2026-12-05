@@ -11297,7 +11297,7 @@ transformed once instead of every window. Default False.</p>
 
 
 <h3 id="viscy_data.TripletDataModule.__init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="fm">__init__</span><span class="p">(</span><span class="n">data_path</span><span class="p">,</span> <span class="n">tracks_path</span><span class="p">,</span> <span class="n">source_channel</span><span class="p">,</span> <span class="n">z_range</span><span class="p">,</span> <span class="n">initial_yx_patch_size</span><span class="o">=</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="mi">512</span><span class="p">),</span> <span class="n">final_yx_patch_size</span><span class="o">=</span><span class="p">(</span><span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">),</span> <span class="n">split_ratio</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">num_workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">normalizations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">augmentations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">augment_validation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fit_include_wells</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fit_exclude_fovs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">predict_cells</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">include_fov_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_track_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_interval</span><span class="o">=</span><span class="s1">&#39;any&#39;</span><span class="p">,</span> <span class="n">return_negative</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">persistent_workers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">prefetch_factor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pin_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">z_window_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cache_pool_bytes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="fm">__init__</span><span class="p">(</span><span class="n">data_path</span><span class="p">,</span> <span class="n">tracks_path</span><span class="p">,</span> <span class="n">source_channel</span><span class="p">,</span> <span class="n">z_range</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">initial_yx_patch_size</span><span class="o">=</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span> <span class="mi">512</span><span class="p">),</span> <span class="n">final_yx_patch_size</span><span class="o">=</span><span class="p">(</span><span class="mi">224</span><span class="p">,</span> <span class="mi">224</span><span class="p">),</span> <span class="n">split_ratio</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">num_workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">normalizations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">augmentations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">augment_validation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fit_include_wells</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fit_exclude_fovs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">predict_cells</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">include_fov_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_track_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_interval</span><span class="o">=</span><span class="s1">&#39;any&#39;</span><span class="p">,</span> <span class="n">return_negative</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">persistent_workers</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">prefetch_factor</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pin_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">z_window_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cache_pool_bytes</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">z_extraction_window</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">z_focus_offset</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">focus_channel</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">reference_pixel_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">reference_pixel_size_z_um</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">z_reduction</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">blank_qc_channels</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#viscy_data.TripletDataModule.__init__" class="headerlink" title="Permanent link">&para;</a></h3>
 
@@ -11371,15 +11371,17 @@ transformed once instead of every window. Default False.</p>
                 <code>z_range</code>
             </td>
             <td>
-                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>]</code>
+                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>] or None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Range of valid z-slices</p>
+                <p>Explicit <code>(z_start, z_end)</code> slice range. Mutually exclusive with
+<code>z_extraction_window</code>: provide exactly one. When <code>None</code>, the
+range is resolved from the focus plane via <code>z_extraction_window</code>.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -11391,7 +11393,9 @@ transformed once instead of every window. Default False.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>XY size of the initially sampled image patch, by default (512, 512)</p>
+                <p>YX size of the initially sampled image patch, by default (512, 512).
+Ignored when <code>reference_pixel_size</code> is set — the patch size is then
+computed automatically from the pixel-size ratio.</p>
               </div>
             </td>
             <td>
@@ -11711,6 +11715,157 @@ plate at <code>open_ome_zarr</code> time via
                   <code>0</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>z_extraction_window</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of Z slices to extract, centered on the plate's focus plane
+(read from <code>zattrs["focus_slice"]</code>). Mutually exclusive with
+<code>z_range</code>. By default <code>None</code> (use the explicit <code>z_range</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>z_focus_offset</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fraction of <code>z_extraction_window</code> placed below the focus plane,
+by default 0.5 (symmetric). Only used with <code>z_extraction_window</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>0.5</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>focus_channel</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Channel name whose <code>focus_slice</code> metadata centers the window.
+Defaults to the first <code>source_channel</code>. Only used with
+<code>z_extraction_window</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reference_pixel_size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>XY pixel size (µm/pixel) of the dataset used to train the model.
+When provided, reads the Y and X spacing of the inference dataset
+from its OME-Zarr scale and axis units, converts both to µm, and
+computes <code>initial_yx_patch_size = round(final_yx_patch_size *
+reference_pixel_size / inference_yx_spacing)</code> per axis so that the
+same physical area is covered. Raises <code>ValueError</code> when an axis
+has no unit or a unit that cannot be converted to µm. The extracted
+patch is then rescaled to <code>final_yx_patch_size</code> with nearest-exact
+interpolation before augmentations, so augmentation sizes are in
+reference-grid pixels.
+By default <code>None</code> (no rescaling).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reference_pixel_size_z_um</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Z sampling (µm/slice) of the dataset used to train the model. When
+provided, <code>z_extraction_window</code> is interpreted as a number of
+slices on that reference grid and converted to the number of native
+slices that covers the same physical depth. The native Z spacing is
+read from the OME-Zarr scale and converted to µm with its axis unit.
+The native stack is then resized back to <code>z_extraction_window</code>
+reference-grid slices with nearest-neighbor interpolation before
+augmentations and Z reduction, matching <code>MultiExperimentDataModule</code>. For example, a
+10-slice window at 0.174 µm/slice becomes 6 native slices at
+0.288 µm/slice. This option requires <code>z_extraction_window</code> and
+<code>z_reduction</code> because the native slice count can differ from the
+reference-grid count. By default <code>None</code> (slice-count semantics).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>z_reduction</code>
+            </td>
+            <td>
+                  <code>(<span title="mip">mip</span>, <span title="center">center</span>)</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Collapse the extracted <code>z_range</code> window to a single Z-slice so a
+3D dataset can feed a 2D model without materializing a separate
+MIP dataset. Label-free channels take the center slice and all other
+channels are max-projected; channel type is resolved per channel
+name via :func:<code>viscy_data.channel_utils.parse_channel_name</code>. The
+value (<code>"mip"</code> or <code>"center"</code>) only sets the fallback used when
+no channel can be classified as label-free. The caller controls
+which Z-planes are collapsed by setting <code>z_range</code> (e.g. a window
+centered on the focus plane). By default <code>None</code> (no reduction;
+full <code>z_range</code> is kept).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#34;mip&#34;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>blank_qc_channels</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> or <span title="sequence">sequence</span>[<span title="str">str</span>] or None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Co-imaged raw channels used to add one <code>is_blank</code> Boolean to each
+predict-mode index row. A row is blank when any listed channel crop
+contains only zeros and/or NaNs. The check occurs before
+normalization, resizing, augmentation, or Z reduction. <code>None</code>
+disables the flag, by default None.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -11861,7 +12016,7 @@ plate at <code>open_ome_zarr</code> time via
 
 
 <h3 id="viscy_data.TripletDataset.__init__" class="doc doc-heading">
-            <code class="highlight language-python"><span class="fm">__init__</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">tracks_tables</span><span class="p">,</span> <span class="n">channel_names</span><span class="p">,</span> <span class="n">initial_yx_patch_size</span><span class="p">,</span> <span class="n">z_range</span><span class="p">,</span> <span class="n">fit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">predict_cells</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">include_fov_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_track_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_interval</span><span class="o">=</span><span class="s1">&#39;any&#39;</span><span class="p">,</span> <span class="n">return_negative</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="fm">__init__</span><span class="p">(</span><span class="n">positions</span><span class="p">,</span> <span class="n">tracks_tables</span><span class="p">,</span> <span class="n">channel_names</span><span class="p">,</span> <span class="n">initial_yx_patch_size</span><span class="p">,</span> <span class="n">z_range</span><span class="p">,</span> <span class="n">fit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">predict_cells</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">include_fov_names</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">include_track_ids</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_interval</span><span class="o">=</span><span class="s1">&#39;any&#39;</span><span class="p">,</span> <span class="n">return_negative</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">blank_qc_channel_names</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#viscy_data.TripletDataset.__init__" class="headerlink" title="Permanent link">&para;</a></h3>
 
@@ -11951,11 +12106,13 @@ plate at <code>open_ome_zarr</code> time via
                 <code>z_range</code>
             </td>
             <td>
-                  <code><span title="slice">slice</span></code>
+                  <code><span title="slice">slice</span> or <span title="dict">dict</span>[<span title="str">str</span>, <span title="slice">slice</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Range of Z-slices</p>
+                <p>Range of Z-slices. A single <code>slice</code> applies to every FOV; a
+<code>dict</code> maps each stripped FOV name to its own slice (per-FOV
+focus-centered windows). All slices must have the same width.</p>
               </div>
             </td>
             <td>
@@ -12062,6 +12219,26 @@ by default True</p>
             </td>
             <td>
                   <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>blank_qc_channel_names</code>
+            </td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Co-imaged raw channels used to compute a single predict-time
+<code>is_blank</code> flag. The flag is true when any listed channel crop is
+entirely zeros and/or NaNs. These channels are read before image
+transforms but only <code>channel_names</code> are returned to the model.
+<code>None</code> disables the flag, by default None.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>

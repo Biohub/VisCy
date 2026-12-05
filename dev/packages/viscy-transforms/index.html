@@ -8881,7 +8881,7 @@ Example: <code>{"source": ["phase"], "target": ["nuclei", "membrane"]}</code></p
 
 
 
-        <p>Zoom (resize) a batched tensor by a scale factor.</p>
+        <p>Resize a batched tensor by a scale factor or explicit size.</p>
 <p>Uses <code>torch.nn.functional.interpolate</code> for GPU-efficient resizing
 of batched 3D data. Supports various interpolation modes.</p>
 
@@ -8902,16 +8902,15 @@ of batched 3D data. Supports various interpolation modes.</p>
                 <code>scale_factor</code>
             </td>
             <td>
-                  <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>, <span title="float">float</span>]</code>
+                  <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>, <span title="float">float</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Multiplier for spatial size. If float, same factor is used for
-all dimensions. If tuple, specifies (depth, height, width) factors.</p>
+                <p>Multiplier for spatial size. Must be <code>None</code> (the default) when <code>size</code> is set.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -8987,6 +8986,23 @@ Only effective for bilinear and bicubic modes. Default: False.</p>
             </td>
             <td>
                   <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>, <span title="int">int</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Exact output <code>(depth, height, width)</code>. Exactly one of <code>size</code> and
+<code>scale_factor</code> must be provided.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -9105,7 +9121,8 @@ Only effective for bilinear and bicubic modes. Default: False.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Resized tensor with scaled spatial dimensions.</p>
+                <p>Resized tensor with scaled spatial dimensions. Nearest modes keep
+the input dtype, including integer dtypes.</p>
               </div>
             </td>
           </tr>
@@ -9178,16 +9195,15 @@ Only effective for bilinear and bicubic modes. Default: False.</p>
                 <code>scale_factor</code>
             </td>
             <td>
-                  <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>, <span title="float">float</span>]</code>
+                  <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>, <span title="float">float</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Multiplier for spatial size. If float, same factor is used for
-all dimensions. If tuple, specifies (depth, height, width) factors.</p>
+                <p>Multiplier for spatial size. Must be <code>None</code> (the default) when <code>size</code> is set.</p>
               </div>
             </td>
             <td>
-                <em>required</em>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -9252,6 +9268,23 @@ all dimensions. If tuple, specifies (depth, height, width) factors.</p>
             </td>
             <td>
                   <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="int">int</span>, <span title="int">int</span>, <span title="int">int</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Exact output <code>(depth, height, width)</code>. Exactly one of <code>size</code> and
+<code>scale_factor</code> must be provided.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
