@@ -494,7 +494,7 @@ def test_cross_group_block_masks_within_group_pairs(tmp_path, pearson_normalizat
         store.parent.mkdir(parents=True, exist_ok=True)
         adata.write_zarr(str(store))
     cfg = _qc_config(datasets_root, output_dir).model_copy(
-        update={"split_by": "microscope", "pearson_normalization": pearson_normalization, "save_plots": False}
+        update={"split_by": "microscope", "pearson_normalization": pearson_normalization}
     )
     run_consistency_qc(cfg)
 
@@ -509,6 +509,10 @@ def test_cross_group_block_masks_within_group_pairs(tmp_path, pearson_normalizat
             for b in v2[i + 1 :]:
                 assert np.isnan(matrix.loc[a, b]) and np.isnan(matrix.loc[b, a]), (stem, a, b)
             assert np.isfinite(matrix.loc["ds_v1a", a]) and np.isfinite(matrix.loc[a, "ds_v1a"]), (stem, a)
+
+    # Heatmaps and the summary PDF render the masked cells.
+    assert (cross / "consistency_frechet_matrix_TOMM20_mantis_v1__mantis_v2.png").exists()
+    assert (cross / "embedding_consistency_summary_mantis_v1__mantis_v2.pdf").read_bytes().startswith(b"%PDF")
 
     # The within-group block keeps every pair of its own datasets.
     within = output_dir / "within_mantis_v2"
