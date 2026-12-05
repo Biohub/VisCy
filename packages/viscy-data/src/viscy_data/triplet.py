@@ -474,9 +474,6 @@ class TripletDataModule(HCSDataModule):
         tracks_path: str,
         source_channel: str | Sequence[str],
         z_range: tuple[int, int] | None = None,
-        z_extraction_window: int | None = None,
-        z_focus_offset: float = 0.5,
-        focus_channel: str | None = None,
         initial_yx_patch_size: tuple[int, int] = (512, 512),
         final_yx_patch_size: tuple[int, int] = (224, 224),
         split_ratio: float = 0.8,
@@ -497,6 +494,10 @@ class TripletDataModule(HCSDataModule):
         pin_memory: bool = False,
         z_window_size: int | None = None,
         cache_pool_bytes: int = 0,
+        *,
+        z_extraction_window: int | None = None,
+        z_focus_offset: float = 0.5,
+        focus_channel: str | None = None,
         reference_pixel_size: float | None = None,
         reference_pixel_size_z_um: float | None = None,
         z_reduction: Literal["mip", "center"] | None = None,
@@ -516,62 +517,12 @@ class TripletDataModule(HCSDataModule):
             Explicit ``(z_start, z_end)`` slice range. Mutually exclusive with
             ``z_extraction_window``: provide exactly one. When ``None``, the
             range is resolved from the focus plane via ``z_extraction_window``.
-        z_extraction_window : int or None, optional
-            Number of Z slices to extract, centered on the plate's focus plane
-            (read from ``zattrs["focus_slice"]``). Mutually exclusive with
-            ``z_range``. By default ``None`` (use the explicit ``z_range``).
-        z_focus_offset : float, optional
-            Fraction of ``z_extraction_window`` placed below the focus plane,
-            by default 0.5 (symmetric). Only used with ``z_extraction_window``.
-        focus_channel : str or None, optional
-            Channel name whose ``focus_slice`` metadata centers the window.
-            Defaults to the first ``source_channel``. Only used with
-            ``z_extraction_window``.
         initial_yx_patch_size : tuple[int, int], optional
             YX size of the initially sampled image patch, by default (512, 512).
             Ignored when ``reference_pixel_size`` is set — the patch size is then
             computed automatically from the pixel-size ratio.
         final_yx_patch_size : tuple[int, int], optional
             Output patch size, by default (224, 224)
-        reference_pixel_size : float | None, optional
-            X pixel size (µm/pixel) of the dataset used to train the model.
-            When provided, reads the pixel size of the inference dataset from
-            its OME-Zarr metadata and computes
-            ``initial_yx_patch_size = round(final_yx_patch_size *
-            reference_pixel_size / inference_pixel_size)`` so that the same
-            physical area is covered. The extracted patch is then rescaled to
-            ``final_yx_patch_size`` with nearest-exact interpolation before
-            augmentations, so augmentation sizes are in reference-grid pixels.
-            By default ``None`` (no rescaling).
-        reference_pixel_size_z_um : float | None, optional
-            Z sampling (µm/slice) of the dataset used to train the model. When
-            provided, ``z_extraction_window`` is interpreted as a number of
-            slices on that reference grid and converted to the number of native
-            slices that covers the same physical depth. The native stack is
-            then resized back to ``z_extraction_window`` reference-grid slices
-            with nearest-neighbor interpolation before augmentations and Z
-            reduction, matching ``MultiExperimentDataModule``. For example, a
-            10-slice window at 0.174 µm/slice becomes 6 native slices at
-            0.288 µm/slice. This option requires ``z_extraction_window`` and
-            ``z_reduction`` because the native slice count can differ from the
-            reference-grid count. By default ``None`` (slice-count semantics).
-        z_reduction : {"mip", "center"} or None, optional
-            Collapse the extracted ``z_range`` window to a single Z-slice so a
-            3D dataset can feed a 2D model without materializing a separate
-            MIP dataset. Label-free channels take the center slice and all other
-            channels are max-projected; channel type is resolved per channel
-            name via :func:`viscy_data.channel_utils.parse_channel_name`. The
-            value (``"mip"`` or ``"center"``) only sets the fallback used when
-            no channel can be classified as label-free. The caller controls
-            which Z-planes are collapsed by setting ``z_range`` (e.g. a window
-            centered on the focus plane). By default ``None`` (no reduction;
-            full ``z_range`` is kept).
-        blank_qc_channels : str or sequence[str] or None, optional
-            Co-imaged raw channels used to add one ``is_blank`` Boolean to each
-            predict-mode index row. A row is blank when any listed channel crop
-            contains only zeros and/or NaNs. The check occurs before
-            normalization, resizing, augmentation, or Z reduction. ``None``
-            disables the flag, by default None.
         split_ratio : float, optional
             Ratio of training samples, by default 0.8
         batch_size : int, optional
@@ -617,6 +568,56 @@ class TripletDataModule(HCSDataModule):
             Size of the tensorstore cache pool in bytes, attached to the
             plate at ``open_ome_zarr`` time via
             :class:`iohub.core.config.TensorStoreConfig`, by default 0.
+        z_extraction_window : int or None, optional
+            Number of Z slices to extract, centered on the plate's focus plane
+            (read from ``zattrs["focus_slice"]``). Mutually exclusive with
+            ``z_range``. By default ``None`` (use the explicit ``z_range``).
+        z_focus_offset : float, optional
+            Fraction of ``z_extraction_window`` placed below the focus plane,
+            by default 0.5 (symmetric). Only used with ``z_extraction_window``.
+        focus_channel : str or None, optional
+            Channel name whose ``focus_slice`` metadata centers the window.
+            Defaults to the first ``source_channel``. Only used with
+            ``z_extraction_window``.
+        reference_pixel_size : float | None, optional
+            X pixel size (µm/pixel) of the dataset used to train the model.
+            When provided, reads the pixel size of the inference dataset from
+            its OME-Zarr metadata and computes
+            ``initial_yx_patch_size = round(final_yx_patch_size *
+            reference_pixel_size / inference_pixel_size)`` so that the same
+            physical area is covered. The extracted patch is then rescaled to
+            ``final_yx_patch_size`` with nearest-exact interpolation before
+            augmentations, so augmentation sizes are in reference-grid pixels.
+            By default ``None`` (no rescaling).
+        reference_pixel_size_z_um : float | None, optional
+            Z sampling (µm/slice) of the dataset used to train the model. When
+            provided, ``z_extraction_window`` is interpreted as a number of
+            slices on that reference grid and converted to the number of native
+            slices that covers the same physical depth. The native stack is
+            then resized back to ``z_extraction_window`` reference-grid slices
+            with nearest-neighbor interpolation before augmentations and Z
+            reduction, matching ``MultiExperimentDataModule``. For example, a
+            10-slice window at 0.174 µm/slice becomes 6 native slices at
+            0.288 µm/slice. This option requires ``z_extraction_window`` and
+            ``z_reduction`` because the native slice count can differ from the
+            reference-grid count. By default ``None`` (slice-count semantics).
+        z_reduction : {"mip", "center"} or None, optional
+            Collapse the extracted ``z_range`` window to a single Z-slice so a
+            3D dataset can feed a 2D model without materializing a separate
+            MIP dataset. Label-free channels take the center slice and all other
+            channels are max-projected; channel type is resolved per channel
+            name via :func:`viscy_data.channel_utils.parse_channel_name`. The
+            value (``"mip"`` or ``"center"``) only sets the fallback used when
+            no channel can be classified as label-free. The caller controls
+            which Z-planes are collapsed by setting ``z_range`` (e.g. a window
+            centered on the focus plane). By default ``None`` (no reduction;
+            full ``z_range`` is kept).
+        blank_qc_channels : str or sequence[str] or None, optional
+            Co-imaged raw channels used to add one ``is_blank`` Boolean to each
+            predict-mode index row. A row is blank when any listed channel crop
+            contains only zeros and/or NaNs. The check occurs before
+            normalization, resizing, augmentation, or Z reduction. ``None``
+            disables the flag, by default None.
         """
         if num_workers > 1:
             warnings.warn("Using more than 1 thread worker will likely degrade performance.")

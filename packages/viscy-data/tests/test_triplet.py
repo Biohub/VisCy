@@ -1,3 +1,5 @@
+import inspect
+
 import pandas as pd
 import torch
 from iohub import open_ome_zarr
@@ -772,3 +774,40 @@ def test_filter_anchors_predict_mode(preprocessed_hcs_dataset, tracks_with_gaps_
 
     # Should return all tracks even with time_interval=1
     assert len(ds.valid_anchors) == total_tracks
+
+
+def test_positional_arguments_keep_main_order(preprocessed_hcs_dataset, tracks_hcs_dataset):
+    """Existing positional calls bind patch sizes, not the new focus-window options."""
+    with open_ome_zarr(preprocessed_hcs_dataset) as dataset:
+        channel_names = dataset.channel_names
+    dm = TripletDataModule(
+        preprocessed_hcs_dataset,
+        tracks_hcs_dataset,
+        channel_names,
+        (4, 9),
+        (64, 64),
+        (32, 32),
+        0.5,
+        8,
+        0,
+    )
+    assert dm.z_range == slice(4, 9)
+    assert dm.initial_yx_patch_size == (64, 64)
+    assert dm.yx_patch_size == (32, 32)
+    assert dm.split_ratio == 0.5
+    assert dm.batch_size == 8
+    assert dm.num_workers == 0
+    keyword_only = {
+        name
+        for name, param in inspect.signature(TripletDataModule.__init__).parameters.items()
+        if param.kind is inspect.Parameter.KEYWORD_ONLY
+    }
+    assert keyword_only == {
+        "z_extraction_window",
+        "z_focus_offset",
+        "focus_channel",
+        "reference_pixel_size",
+        "reference_pixel_size_z_um",
+        "z_reduction",
+        "blank_qc_channels",
+    }
