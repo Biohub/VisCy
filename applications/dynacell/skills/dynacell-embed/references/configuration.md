@@ -11,7 +11,7 @@ For label inputs, replace `cell_index` using [data without tracking](inputs.md#d
 Download the default DynaCLR checkpoint with the Hugging Face CLI:
 
 ```sh
-hf download biohub/DynaCell 'dynacell_embed/epoch=105-step=84800.ckpt' --revision cf37dc0e675bd46b1fcd81217e0ba76f8c567a92
+hf download biohub/DynaCell 'dynacell_embed/epoch=105-step=84800.ckpt' --revision 204e2425a127be4be34c7003dc01d16ae9d7fe24
 ```
 
 Use the printed local path in the YAML. The CLI reuses its cache on subsequent runs.
@@ -27,7 +27,7 @@ inference_recipe: paper
 # Default: DynaCLR-2D-MIP-BagOfChannels, epoch 105, step 84800. Set the local path.
 checkpoint: models/epoch=105-step=84800.ckpt
 # Verify the downloaded checkpoint against this release digest.
-checkpoint_sha256: e409a5a079aace593f50c4e8f652aabd1f408670adc6989514f0fe996de242df
+checkpoint_sha256: 9a89d38eae8aedd741520b20b786248b6040e245e51688ea7cd36eee4a2f53cd
 # TODO: Supply the canonical cell table, or replace cell_index with labels using the input contract.
 cell_index: cells.parquet
 # TODO (agent): Record checkpoint, preprocessing and features/projections identity.
