@@ -8,7 +8,6 @@ resolution, tau-range conversion, and Z-range auto-resolution, backed by
 from __future__ import annotations
 
 import logging
-import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,7 +17,7 @@ from iohub.ngff import open_ome_zarr
 
 from viscy_data.cell_index import read_cell_index
 from viscy_data.collection import ChannelEntry, Collection, ExperimentEntry, load_collection
-from viscy_data.triplet import _read_spacing_um
+from viscy_data.triplet import _read_pixel_sizes_um
 
 _logger = logging.getLogger(__name__)
 
@@ -378,18 +377,12 @@ class ExperimentRegistry:
         # Parquets without pixel sizes fall back to the store's OME scale,
         # converted to µm with each axis's unit. Read lazily so stores whose
         # parquet rows carry pixel sizes are never required to declare units.
-        ome_pixel_sizes_cache: dict[str, tuple[float, float]] = {}
+        ome_pixel_sizes_cache: dict[str, tuple[float, float | None]] = {}
 
-        def ome_pixel_sizes(store_path: str) -> tuple[float, float]:
+        def ome_pixel_sizes(store_path: str) -> tuple[float, float | None]:
             """Return ``(xy, z)`` spacing in µm from the store's OME metadata."""
             if store_path not in ome_pixel_sizes_cache:
-                z_um, y_um, x_um = _read_spacing_um(store_path, ("z", "y", "x"))
-                if not math.isclose(y_um, x_um, rel_tol=1e-6):
-                    raise ValueError(
-                        f"Store {store_path} has Y spacing {y_um} µm and X spacing {x_um} µm; "
-                        "pixel_size_xy_um can only describe square pixels."
-                    )
-                ome_pixel_sizes_cache[store_path] = (x_um, z_um)
+                ome_pixel_sizes_cache[store_path] = _read_pixel_sizes_um(store_path)
             return ome_pixel_sizes_cache[store_path]
 
         # Step 2: Derive per-experiment channels from flat (marker, channel_name) columns.

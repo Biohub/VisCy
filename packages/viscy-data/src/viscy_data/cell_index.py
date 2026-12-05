@@ -31,6 +31,7 @@ from viscy_data._typing import (
     CELL_INDEX_OPS_COLUMNS,
     CELL_INDEX_TIMELAPSE_COLUMNS,
 )
+from viscy_data.triplet import _read_pixel_sizes_um
 
 _logger = logging.getLogger(__name__)
 
@@ -675,11 +676,8 @@ def build_ops_cell_index(
 
     target_wells = wells if wells is not None else sorted(discovered_wells)
 
-    # Read pixel sizes from zarr
-    first_pos = next(iter(plate.positions()))[1]
-    scale = first_pos.scale  # [T, C, Z, Y, X]
-    pixel_size_xy_um = scale[3] if len(scale) > 3 else None
-    pixel_size_z_um = scale[2] if len(scale) > 2 else None
+    # Read pixel sizes from zarr, converted to µm with each axis's unit
+    pixel_size_xy_um, pixel_size_z_um = _read_pixel_sizes_um(store_path)
 
     for well in target_wells:
         well_flat = well.replace("/", "")

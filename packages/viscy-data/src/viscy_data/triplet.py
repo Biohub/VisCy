@@ -6,6 +6,7 @@ as the Lightning data module for training triplet-based models.
 """
 
 import logging
+import math
 import os
 import warnings
 from pathlib import Path
@@ -106,6 +107,39 @@ def _read_spacing_um(data_path: str | Path, axis_names: Sequence[str]) -> tuple[
                 spacing.append(value)
             return tuple(spacing)
     raise ValueError(f"No positions found in {data_path}")
+
+
+def _read_pixel_sizes_um(data_path: str | Path) -> tuple[float, float | None]:
+    """Read square XY and Z pixel sizes in micrometers, as a cell index stores them.
+
+    Parameters
+    ----------
+    data_path : str | Path
+        Path to the OME-Zarr plate.
+
+    Returns
+    -------
+    tuple[float, float | None]
+        ``(pixel_size_xy_um, pixel_size_z_um)``; Z is ``None`` when the store
+        has no Z axis.
+
+    Raises
+    ------
+    ValueError
+        If the Y and X spacings differ (a single XY size cannot describe
+        rectangular pixels), or for any error :func:`_read_spacing_um` raises.
+    """
+    with open_ome_zarr(data_path, mode="r") as store:
+        axis_names = next((pos.axis_names for _, pos in store.positions()), [])
+    has_z = "z" in axis_names
+    spacing = _read_spacing_um(data_path, ("y", "x", "z") if has_z else ("y", "x"))
+    y_um, x_um = spacing[:2]
+    if not math.isclose(y_um, x_um, rel_tol=1e-6):
+        raise ValueError(
+            f"{data_path} has Y spacing {y_um} µm and X spacing {x_um} µm; "
+            "pixel_size_xy_um can only describe square pixels."
+        )
+    return x_um, spacing[2] if has_z else None
 
 
 def _native_z_window(reference_window: int, reference_pixel_size_z_um: float, pixel_size_z_um: float) -> int:
