@@ -485,7 +485,7 @@ def build_predict_cmd(model: dict, ckpt_name: str, checkpoint: str) -> list[str]
         training_config,  # foundation only; empty for dynaclr
         str(z_window or ""),  # focus-centered Z window WIDTH (excl. with z_range)
         str(predict_flags.get("focus_channel") or ""),
-        str(predict_flags.get("z_focus_offset") or ""),
+        "" if predict_flags.get("z_focus_offset") is None else str(predict_flags["z_focus_offset"]),
     ]
     if predict_flags.get("reference_pixel_size_z_um") is not None:
         args.append(str(predict_flags["reference_pixel_size_z_um"]))

@@ -131,8 +131,9 @@ def test_predict_passes_markers(tmp_path):
     assert predict_cmd[8] == "SEC61B,Phase3D"
 
 
-def test_matrix_forwards_focus_centered_z_window():
-    """Focus window and physical Z reference ride the final positionals."""
+@pytest.mark.parametrize("offset", [0.3, 0.0])
+def test_matrix_forwards_focus_centered_z_window(offset):
+    """Focus window and physical Z reference ride the final positionals; 0.0 is a real offset."""
     model = {
         "collection": "c.yml",
         "family": "family",
@@ -142,13 +143,13 @@ def test_matrix_forwards_focus_centered_z_window():
         "predict_flags": {
             "z_window": 30,
             "focus_channel": "Phase3D",
-            "z_focus_offset": 0.3,
+            "z_focus_offset": offset,
             "z_reduction": "mip",
             "reference_pixel_size_z_um": 0.174,
         },
     }
     predict_cmd = submit_matrix.build_predict_cmd(model, "last", "")
-    assert predict_cmd[-4:] == ["30", "Phase3D", "0.3", "0.174"]
+    assert predict_cmd[-4:] == ["30", "Phase3D", str(offset), "0.174"]
     # focus-centered → no fixed z_range: z_start/z_end positionals are empty
     assert predict_cmd[9] == "" and predict_cmd[10] == ""
 
