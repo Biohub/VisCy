@@ -6,8 +6,14 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
+from click.testing import CliRunner
 
 from dynaclr.evaluation.mmd.compute_mmd import (
+    main as compute_mmd_main,
+)
+from dynaclr.evaluation.mmd.compute_mmd import (
+    plot_mmd_heatmap_cmd,
     run_mmd_analysis,
     run_mmd_combined,
     run_mmd_pooled,
@@ -511,6 +517,58 @@ def test_run_mmd_combined_keeps_all_marker_stores(tmp_path):
 
     assert set(result["marker"]) == {"SEC61B", "TOMM20"}
     assert len(result) == 2
+
+
+def test_compute_mmd_cli_keeps_every_marker_store_output(tmp_path):
+    """Per-store jobs sharing one output_dir must not overwrite each other.
+
+    The downstream workflow runs ``compute-mmd`` once per per-marker store and
+    points every job at the same block directory. Dataset-centric stores are
+    named ``<marker>.zarr``, so neither the experiment nor the store stem alone
+    identifies a job.
+    """
+    output_dir = tmp_path / "mmd" / "block"
+    stores = [("exp_a", "SEC61B", 0.0), ("exp_a", "TOMM20", 3.0), ("exp_b", "SEC61B", 1.0)]
+    for index, (experiment, marker, shift) in enumerate(stores):
+        rng = np.random.default_rng(index)
+        n = 40
+        obs = pd.DataFrame(
+            {
+                "experiment": [experiment] * n,
+                "marker": [marker] * n,
+                "perturbation": ["uninfected"] * (n // 2) + ["ZIKV"] * (n // 2),
+                "hours_post_perturbation": [0.0] * n,
+            }
+        )
+        x = rng.normal(size=(n, 6))
+        x[n // 2 :] += shift
+        store = tmp_path / experiment / "embeddings" / f"{marker}.zarr"
+        store.parent.mkdir(parents=True, exist_ok=True)
+        _save_adata_zarr(ad.AnnData(X=x.astype(np.float32), obs=obs), str(store))
+        config_path = tmp_path / f"mmd_{index}.yaml"
+        config_path.write_text(
+            yaml.safe_dump(
+                {
+                    "input_path": str(store),
+                    "output_dir": str(output_dir),
+                    "comparisons": [{"cond_a": "uninfected", "cond_b": "ZIKV", "label": "uninf vs ZIKV"}],
+                    "mmd": {"n_permutations": 10, "min_cells": 5},
+                }
+            )
+        )
+        result = CliRunner().invoke(compute_mmd_main, ["-c", str(config_path)])
+        assert result.exit_code == 0, result.output
+
+    csvs = sorted(output_dir.glob("*_mmd_results.csv"))
+    written = pd.concat([pd.read_csv(csv) for csv in csvs], ignore_index=True)
+    assert set(zip(written["experiment"], written["marker"])) == {(e, m) for e, m, _ in stores}
+    assert len(csvs) == len(stores)
+    representation_dirs = [d for d in (output_dir / "representation").iterdir() if d.is_dir()]
+    assert len(representation_dirs) == len(stores)
+
+    result = CliRunner().invoke(plot_mmd_heatmap_cmd, [str(output_dir)])
+    assert result.exit_code == 0, result.output
+    assert f"Loaded {len(stores)} rows from {len(stores)} CSV(s)" in result.output
 
 
 def test_run_mmd_pooled_columns(tmp_path):

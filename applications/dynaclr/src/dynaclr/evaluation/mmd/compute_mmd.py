@@ -911,19 +911,31 @@ def main(config: Path, combined: bool, pooled: bool) -> None:
     else:
         cfg = MMDEvalConfig(**raw)
         adata = ad.read_zarr(cfg.input_path)
-        source_name = Path(cfg.input_path).stem.replace(" ", "_").replace("/", "-")
+        output_stem = _per_store_output_stem(adata.obs)
         df = run_mmd_analysis(
             adata,
             cfg,
-            representation_artifact_dir=output_dir / "representation" / source_name,
+            representation_artifact_dir=output_dir / "representation" / output_stem,
         )
-        experiment = df["experiment"].iloc[0] if len(df) else "unknown"
-        out_csv = output_dir / f"{experiment}_mmd_results.csv"
+        out_csv = output_dir / f"{output_stem}_mmd_results.csv"
         df.to_csv(out_csv, index=False)
         click.echo(f"Saved: {out_csv}")
         if cfg.save_plots and len(df):
-            _save_plots(df, output_dir, experiment, cfg.temporal_bin_size or cfg.temporal_bins)
+            _save_plots(df, output_dir, output_stem, cfg.temporal_bin_size or cfg.temporal_bins)
         _print_summary(df, mode="per_experiment")
+
+
+def _per_store_output_stem(obs: pd.DataFrame) -> str:
+    """Name one store's outputs by every experiment and marker it holds.
+
+    The downstream workflow runs one ``compute-mmd`` job per (experiment, marker)
+    store against a shared output directory, and dataset-centric stores are named
+    ``<marker>.zarr``. Neither the experiment nor the store stem alone is unique,
+    so both go into the name.
+    """
+    experiments = sorted(obs["experiment"].astype(str).unique()) if "experiment" in obs.columns else ["unknown"]
+    markers = sorted(obs["marker"].astype(str).unique())
+    return "_".join([*experiments, *markers]).replace(" ", "_").replace("/", "-")
 
 
 def _save_plots(df: pd.DataFrame, output_dir: Path, label: str, temporal_config) -> None:

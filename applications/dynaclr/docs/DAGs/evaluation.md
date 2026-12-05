@@ -148,7 +148,9 @@ defaults to a Gaussian-smoothed, time-matched control median; one fixed,
 normal-consistent control MAD per embedding dimension; and a pooled,
 marker-specific unwhitened PCA retaining at least 80% explained variance. The
 CLI records the selected component count separately for every marker under
-`<output_dir>/representation/`. Inputs must contain `experiment`, `marker`,
+`<output_dir>/representation/<experiment>_<marker>/`, next to
+`<experiment>_<marker>_mmd_results.csv`, so the per-store jobs of one block
+never share an output file. Inputs must contain `experiment`, `marker`,
 `perturbation`, and `hours_post_perturbation` metadata.
 
 To reproduce the historical raw-embedding behavior, set:
