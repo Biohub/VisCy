@@ -19,7 +19,7 @@ Paired phase-contrast + fluorescence OME-Zarr datasets used by the
 demo. Each file is one held-out live-cell **A549** field of view with a different
 fluorescent organelle marker, zipped as a single OME-Zarr HCS store.
 
-Companion checkpoints: [`biohub/dynacell-checkpoints`](https://huggingface.co/biohub/dynacell-checkpoints).
+Companion checkpoints: [`biohub/DynaCell`](https://huggingface.co/biohub/DynaCell).
 
 ## Files
 

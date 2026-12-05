@@ -11,7 +11,7 @@ For label inputs, replace `cell_index` using [data without tracking](inputs.md#d
 Download the default DynaCLR checkpoint with the Hugging Face CLI:
 
 ```sh
-hf download biohub/dynacell-checkpoints 'dynacell_embed/epoch=105-step=84800.ckpt' --revision cf37dc0e675bd46b1fcd81217e0ba76f8c567a92
+hf download biohub/DynaCell 'dynacell_embed/epoch=105-step=84800.ckpt' --revision cf37dc0e675bd46b1fcd81217e0ba76f8c567a92
 ```
 
 Use the printed local path in the YAML. The CLI reuses its cache on subsequent runs.
