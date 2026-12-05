@@ -19,6 +19,7 @@ include { SMOOTHNESS_GATHER   } from '../modules/evaluation/smoothness_gather'
 include { LINEAR_CLASSIFIERS  } from '../modules/evaluation/linear_classifiers'
 include { APPEND_ANNOTATIONS  } from '../modules/evaluation/append_annotations'
 include { APPEND_PREDICTIONS  } from '../modules/evaluation/append_predictions'
+include { WITNESS_GMM         } from '../modules/evaluation/witness_gmm'
 
 
 workflow DOWNSTREAM {
@@ -164,21 +165,42 @@ workflow DOWNSTREAM {
         .first()
 
     // -----------------------------------------------------------------------
-    // Step 8: Linear classifiers — after append_annotations
+    // Step 7b: Witness-GMM labels — one task per label source, after
+    // append_annotations (it reads the per-experiment zarrs) and before
+    // LINEAR_CLASSIFIERS (which trains on the label CSVs it writes).
+    // -----------------------------------------------------------------------
+    witness_yaml_ch = manifest_ch
+        .filter { it.containsKey('witness_gmm') }
+        .flatMap { it.witness_gmm }
+
+    WITNESS_GMM(aa_done_ch, witness_yaml_ch, workspace_dir)
+
+    witness_done_ch = WITNESS_GMM.out.done
+        .collect()
+        .map { 'done' }
+        .ifEmpty('skip')
+
+    // -----------------------------------------------------------------------
+    // Step 8: Linear classifiers — after append_annotations and witness_gmm
     // -----------------------------------------------------------------------
     lc_yaml_ch = manifest_ch
         .filter { it.containsKey('linear_classifiers') }
         .map { it.linear_classifiers }
 
+    lc_ready_ch = aa_done_ch.mix(witness_done_ch).collect().map { 'ready' }
+
     // Same annotation-CSV staging as APPEND_ANNOTATIONS so LC cache keys
     // also depend on the actual CSV contents. Dedupe (see comment above).
-    lc_csv_ch = lc_yaml_ch.map { yaml_path ->
+    // Read after lc_ready: witness-GMM label CSVs exist only once WITNESS_GMM
+    // has run. A marker that abstained writes no CSV; it is left unstaged and
+    // run-linear-classifiers reports it as missing.
+    lc_csv_ch = lc_ready_ch.combine(lc_yaml_ch).map { _ready, yaml_path ->
         def yaml_data = new org.yaml.snakeyaml.Yaml().load(new File(yaml_path.toString()).text)
         def paths = (yaml_data.annotations ?: []).collect { it.path }.unique()
-        return paths.collect { file(it) }
+        return paths.findAll { new File(it.toString()).exists() }.collect { file(it) }
     }
 
-    LINEAR_CLASSIFIERS(aa_done_ch, lc_yaml_ch, lc_csv_ch, workspace_dir)
+    LINEAR_CLASSIFIERS(lc_ready_ch, lc_yaml_ch, lc_csv_ch, workspace_dir)
 
     // -----------------------------------------------------------------------
     // Step 9: Append predictions — after linear classifiers AND split
