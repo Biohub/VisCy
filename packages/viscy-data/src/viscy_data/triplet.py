@@ -47,36 +47,64 @@ from viscy_data.select import _filter_fovs, _filter_wells
 _logger = logging.getLogger("lightning.pytorch")
 
 
-def _read_pixel_size(data_path: str | Path) -> float:
-    """Read the X pixel size (µm/pixel) from the first FOV in an OME-Zarr dataset.
+# Micrometers per OME-NGFF length unit, for the units a microscope scale can use.
+_MICROMETERS_PER_UNIT = {
+    "picometer": 1e-6,
+    "angstrom": 1e-4,
+    "nanometer": 1e-3,
+    "micrometer": 1.0,
+    "millimeter": 1e3,
+    "centimeter": 1e4,
+    "meter": 1e6,
+}
+
+
+def _read_spacing_um(data_path: str | Path, axis_names: Sequence[str]) -> tuple[float, ...]:
+    """Read voxel spacing in micrometers from the first FOV in an OME-Zarr dataset.
+
+    Each axis's scale is converted to micrometers with its unit from the
+    OME-NGFF ``multiscales`` axes metadata.
 
     Parameters
     ----------
     data_path : str | Path
         Path to the OME-Zarr plate or position.
+    axis_names : Sequence[str]
+        Spatial axes to read, e.g. ``("y", "x")``. Case insensitive.
 
     Returns
     -------
-    float
-        X pixel size in micrometers per pixel.
+    tuple[float, ...]
+        Spacing in micrometers per pixel, in the order of ``axis_names``.
+
+    Raises
+    ------
+    ValueError
+        If an axis has no unit, a unit outside ``_MICROMETERS_PER_UNIT``, or a
+        non-positive scale, or if the dataset has no positions.
     """
     with open_ome_zarr(data_path, mode="r") as store:
         for _, pos in store.positions():
-            pixel_size = float(pos.scale[-1])
-            if not pixel_size > 0:
-                raise ValueError(f"Non-positive X pixel size {pixel_size} in {data_path}; check OME-Zarr scale.")
-            return pixel_size
-    raise ValueError(f"No positions found in {data_path}")
-
-
-def _read_pixel_size_z(data_path: str | Path) -> float:
-    """Read the Z pixel size (µm/slice) from the first FOV in an OME-Zarr dataset."""
-    with open_ome_zarr(data_path, mode="r") as store:
-        for _, pos in store.positions():
-            pixel_size_z = float(pos.scale[-3])
-            if not pixel_size_z > 0:
-                raise ValueError(f"Non-positive Z pixel size {pixel_size_z} in {data_path}; check OME-Zarr scale.")
-            return pixel_size_z
+            axes = pos.metadata.multiscales[0].axes
+            scale = pos.scale
+            spacing = []
+            for name in axis_names:
+                index = pos.get_axis_index(name)
+                unit = getattr(axes[index], "unit", None)
+                if unit is None:
+                    raise ValueError(
+                        f"Axis '{name}' in {data_path} has no unit; cannot convert its scale to micrometers."
+                    )
+                if unit not in _MICROMETERS_PER_UNIT:
+                    raise ValueError(
+                        f"Unsupported spatial unit '{unit}' for axis '{name}' in {data_path}; "
+                        f"expected one of {sorted(_MICROMETERS_PER_UNIT)}."
+                    )
+                value = float(scale[index]) * _MICROMETERS_PER_UNIT[unit]
+                if not value > 0:
+                    raise ValueError(f"Non-positive {name} scale {scale[index]} in {data_path}; check OME-Zarr scale.")
+                spacing.append(value)
+            return tuple(spacing)
     raise ValueError(f"No positions found in {data_path}")
 
 
@@ -580,23 +608,26 @@ class TripletDataModule(HCSDataModule):
             Defaults to the first ``source_channel``. Only used with
             ``z_extraction_window``.
         reference_pixel_size : float | None, optional
-            X pixel size (µm/pixel) of the dataset used to train the model.
-            When provided, reads the pixel size of the inference dataset from
-            its OME-Zarr metadata and computes
-            ``initial_yx_patch_size = round(final_yx_patch_size *
-            reference_pixel_size / inference_pixel_size)`` so that the same
-            physical area is covered. The extracted patch is then rescaled to
-            ``final_yx_patch_size`` with nearest-exact interpolation before
-            augmentations, so augmentation sizes are in reference-grid pixels.
+            XY pixel size (µm/pixel) of the dataset used to train the model.
+            When provided, reads the Y and X spacing of the inference dataset
+            from its OME-Zarr scale and axis units, converts both to µm, and
+            computes ``initial_yx_patch_size = round(final_yx_patch_size *
+            reference_pixel_size / inference_yx_spacing)`` per axis so that the
+            same physical area is covered. Raises ``ValueError`` when an axis
+            has no unit or a unit that cannot be converted to µm. The extracted
+            patch is then rescaled to ``final_yx_patch_size`` with nearest-exact
+            interpolation before augmentations, so augmentation sizes are in
+            reference-grid pixels.
             By default ``None`` (no rescaling).
         reference_pixel_size_z_um : float | None, optional
             Z sampling (µm/slice) of the dataset used to train the model. When
             provided, ``z_extraction_window`` is interpreted as a number of
             slices on that reference grid and converted to the number of native
-            slices that covers the same physical depth. The native stack is
-            then resized back to ``z_extraction_window`` reference-grid slices
-            with nearest-neighbor interpolation before augmentations and Z
-            reduction, matching ``MultiExperimentDataModule``. For example, a
+            slices that covers the same physical depth. The native Z spacing is
+            read from the OME-Zarr scale and converted to µm with its axis unit.
+            The native stack is then resized back to ``z_extraction_window``
+            reference-grid slices with nearest-neighbor interpolation before
+            augmentations and Z reduction, matching ``MultiExperimentDataModule``. For example, a
             10-slice window at 0.174 µm/slice becomes 6 native slices at
             0.288 µm/slice. This option requires ``z_extraction_window`` and
             ``z_reduction`` because the native slice count can differ from the
@@ -646,7 +677,7 @@ class TripletDataModule(HCSDataModule):
         extraction_width = (z_range[1] - z_range[0]) if z_range is not None else z_extraction_window
         native_z_extraction_window = z_extraction_window
         if reference_pixel_size_z_um is not None:
-            pixel_size_z_um = _read_pixel_size_z(data_path)
+            (pixel_size_z_um,) = _read_spacing_um(data_path, ("z",))
             native_z_extraction_window = _native_z_window(
                 z_extraction_window,
                 reference_pixel_size_z_um,
@@ -709,17 +740,19 @@ class TripletDataModule(HCSDataModule):
         post_augmentation_transforms: list[MapTransform] = []
 
         if reference_pixel_size is not None:
-            inference_pixel_size = _read_pixel_size(data_path)
-            scale = reference_pixel_size / inference_pixel_size
+            inference_yx_um = _read_spacing_um(data_path, ("y", "x"))
+            scale_yx = tuple(reference_pixel_size / spacing for spacing in inference_yx_um)
             # Round the extraction size up to an even number: the dataset extracts a
             # centered window of width ``2 * (size // 2)``, so an odd ``size`` would be
             # extracted one pixel short and the resize would then undershoot the target.
-            self.initial_yx_patch_size = tuple(max(2, 2 * round(s * scale / 2)) for s in final_yx_patch_size)
+            self.initial_yx_patch_size = tuple(
+                max(2, 2 * round(size * scale / 2)) for size, scale in zip(final_yx_patch_size, scale_yx, strict=True)
+            )
             _logger.info(
                 f"Pixel size rescaling enabled: "
                 f"reference={reference_pixel_size:.4f} µm/px, "
-                f"inference={inference_pixel_size:.4f} µm/px, "
-                f"scale={scale:.4f}. "
+                f"inference (Y, X)=({inference_yx_um[0]:.4f}, {inference_yx_um[1]:.4f}) µm/px, "
+                f"scale (Y, X)=({scale_yx[0]:.4f}, {scale_yx[1]:.4f}). "
                 f"Extracting {self.initial_yx_patch_size} px patches "
                 f"and resizing to {final_yx_patch_size} px."
             )

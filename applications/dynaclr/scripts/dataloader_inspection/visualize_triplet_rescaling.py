@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from viscy_data.triplet import TripletDataModule, _read_pixel_size
+from viscy_data.triplet import TripletDataModule, _read_spacing_um
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
@@ -153,14 +153,15 @@ def main():
     )
     dm.setup("predict")
 
-    inference_pixel_size = _read_pixel_size(args.data_path)
+    inference_y_um, inference_x_um = _read_spacing_um(args.data_path, ("y", "x"))
     initial_yx = dm.initial_yx_patch_size
-    scale = args.reference_pixel_size / inference_pixel_size
+    scale_y = args.reference_pixel_size / inference_y_um
+    scale_x = args.reference_pixel_size / inference_x_um
 
     print(
         f"Reference pixel size : {args.reference_pixel_size:.4f} µm/px\n"
-        f"Inference pixel size : {inference_pixel_size:.4f} µm/px\n"
-        f"Scale factor         : {scale:.4f}\n"
+        f"Inference pixel size : (Y, X)=({inference_y_um:.4f}, {inference_x_um:.4f}) µm/px\n"
+        f"Scale factor         : (Y, X)=({scale_y:.4f}, {scale_x:.4f})\n"
         f"initial_yx_patch_size: {initial_yx}\n"
         f"final_yx_patch_size  : {final_yx}\n"
     )
@@ -188,8 +189,8 @@ def main():
         # Shared contrast from the raw patch so differences are spatial only.
         vmin, vmax = _percentile_norm(raw_2d)
 
-        phys_raw_y = initial_yx[0] * inference_pixel_size
-        phys_raw_x = initial_yx[1] * inference_pixel_size
+        phys_raw_y = initial_yx[0] * inference_y_um
+        phys_raw_x = initial_yx[1] * inference_x_um
         phys_final_y = final_yx[0] * args.reference_pixel_size
         phys_final_x = final_yx[1] * args.reference_pixel_size
 
@@ -235,8 +236,8 @@ def main():
     fig.suptitle(
         f"Scale-aware patch rescaling\n"
         f"reference={args.reference_pixel_size} µm/px  ·  "
-        f"inference={inference_pixel_size:.4f} µm/px  ·  "
-        f"scale={scale:.3f}",
+        f"inference (Y, X)=({inference_y_um:.4f}, {inference_x_um:.4f}) µm/px  ·  "
+        f"scale (Y, X)=({scale_y:.3f}, {scale_x:.3f})",
         fontsize=12,
         fontweight="bold",
         y=1.01,

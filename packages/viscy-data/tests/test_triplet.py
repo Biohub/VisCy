@@ -1,8 +1,10 @@
 import inspect
 
+import numpy as np
 import pandas as pd
 import torch
 from iohub import open_ome_zarr
+from iohub.ngff.models import ChannelAxisMeta, SpaceAxisMeta, TimeAxisMeta, TransformationMeta
 from pytest import mark, raises
 
 from viscy_data import TripletDataModule, TripletDataset
@@ -811,3 +813,110 @@ def test_positional_arguments_keep_main_order(preprocessed_hcs_dataset, tracks_h
         "z_reduction",
         "blank_qc_channels",
     }
+
+
+def _build_spacing_store(
+    root,
+    unit: str | None,
+    zyx_scale: tuple[float, float, float],
+    dtype=np.float32,
+) -> tuple:
+    """Write a one-FOV plate whose voxel values encode their (z, y, x) index.
+
+    Returns the image and tracks paths. The single track sits at the image center
+    so every crop size used by the tests stays inside the border filter.
+    """
+    data_path = root / "image.zarr"
+    tracks_path = root / "tracks"
+    z, y, x = np.meshgrid(np.arange(8), np.arange(64), np.arange(64), indexing="ij")
+    volume = (z * 4096 + y * 64 + x).astype(dtype)[np.newaxis, np.newaxis]
+    axes = [
+        TimeAxisMeta(name="T", unit="second"),
+        ChannelAxisMeta(name="C"),
+        *[SpaceAxisMeta(name=name, unit=unit) for name in "ZYX"],
+    ]
+    with open_ome_zarr(data_path, layout="hcs", mode="w", channel_names=["Phase"], axes=axes) as plate:
+        position = plate.create_position("A", "1", "0")
+        position.create_image("0", volume, transform=[TransformationMeta(type="scale", scale=[1, 1, *zyx_scale])])
+    (tracks_path / "A" / "1" / "0").mkdir(parents=True)
+    pd.DataFrame(
+        {"track_id": [0], "t": [0], "y": [32], "x": [32], "id": [0], "parent_track_id": [-1], "parent_id": [-1]}
+    ).to_csv(tracks_path / "A" / "1" / "0" / "tracks.csv", index=False)
+    return data_path, tracks_path
+
+
+def _predict_anchor(data_path, tracks_path, **kwargs) -> tuple[TripletDataModule, torch.Tensor, torch.Tensor]:
+    """Return the datamodule, the raw extracted anchor and the transformed anchor."""
+    dm = TripletDataModule(
+        data_path=data_path,
+        tracks_path=tracks_path,
+        source_channel=["Phase"],
+        z_range=(2, 6),
+        num_workers=0,
+        batch_size=1,
+        **kwargs,
+    )
+    dm.setup(stage="predict")
+    raw = dm.predict_dataset.__getitems__([0])["anchor"].clone()
+    batch = next(iter(dm.predict_dataloader()))
+    dm.on_after_batch_transfer(batch, 0)
+    return dm, raw, batch["anchor"]
+
+
+def test_reference_pixel_size_converts_spatial_units(tmp_path):
+    """0.25 µm/px and 250 nm/px are the same grid and must give the same crops."""
+    um_paths = _build_spacing_store(tmp_path / "um", "micrometer", (1.0, 0.25, 0.25))
+    nm_paths = _build_spacing_store(tmp_path / "nm", "nanometer", (1000.0, 250.0, 250.0))
+    um_dm, _, um_anchor = _predict_anchor(*um_paths, final_yx_patch_size=(32, 32), reference_pixel_size=0.25)
+    nm_dm, _, nm_anchor = _predict_anchor(*nm_paths, final_yx_patch_size=(32, 32), reference_pixel_size=0.25)
+    assert um_dm.initial_yx_patch_size == (32, 32)
+    assert nm_dm.initial_yx_patch_size == (32, 32)
+    assert torch.equal(nm_anchor, um_anchor)
+
+
+def test_reference_pixel_size_uses_each_axis_spacing(tmp_path):
+    """Rectangular pixels: an 8 x 8 µm request covers 8 µm along both Y and X."""
+    paths = _build_spacing_store(tmp_path, "micrometer", (1.0, 0.5, 0.25))
+    dm, raw, anchor = _predict_anchor(*paths, final_yx_patch_size=(16, 16), reference_pixel_size=0.5)
+    assert dm.initial_yx_patch_size == (16, 32)
+    # Voxel values encode their index: value % 64 is x and (value // 64) % 64 is y.
+    raw_y = (raw[0, 0, 0, :, 0] // 64) % 64
+    raw_x = raw[0, 0, 0, 0, :] % 64
+    assert (raw_y[-1] - raw_y[0] + 1) * 0.5 == 8.0
+    assert (raw_x[-1] - raw_x[0] + 1) * 0.25 == 8.0
+    assert anchor.shape[-2:] == (16, 16)
+    # Y is already on the reference grid; nearest-exact halves X by taking odd columns.
+    assert torch.equal(anchor[0, 0, 0], raw[0, 0, 0, :, 1::2])
+
+
+def test_reference_z_sampling_converts_spatial_units(tmp_path):
+    """A Z window on a 1 µm reference grid spans twice as many 500 nm native slices."""
+    data_path, tracks_path = _build_spacing_store(tmp_path, "nanometer", (500.0, 250.0, 250.0))
+    dm = TripletDataModule(
+        data_path=data_path,
+        tracks_path=tracks_path,
+        source_channel=["Phase"],
+        z_extraction_window=3,
+        reference_pixel_size_z_um=1.0,
+        z_reduction="mip",
+        initial_yx_patch_size=(16, 16),
+        final_yx_patch_size=(16, 16),
+        num_workers=0,
+        batch_size=1,
+    )
+    assert dm._z_extraction_window == 6
+
+
+@mark.parametrize(("unit", "match"), [("inch", "Unsupported spatial unit 'inch'"), (None, "no unit")])
+def test_reference_pixel_size_rejects_unknown_units(tmp_path, unit, match):
+    """Rescaling refuses a scale whose unit it cannot convert to micrometers."""
+    paths = _build_spacing_store(tmp_path, unit, (1.0, 0.25, 0.25))
+    with raises(ValueError, match=match):
+        TripletDataModule(
+            data_path=paths[0],
+            tracks_path=paths[1],
+            source_channel=["Phase"],
+            z_range=(2, 6),
+            final_yx_patch_size=(32, 32),
+            reference_pixel_size=0.25,
+        )
