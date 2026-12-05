@@ -114,6 +114,7 @@ optional-dependencies.preprocess = [
   "tqdm",
   "waveorder",
 ]
+optional-dependencies.profiler = [ "dynaclr[eval]" ]
 optional-dependencies.report = [
   "hydra-core>=1.2",
   "matplotlib",

@@ -10,7 +10,7 @@ pinned: false
 python_version: "3.12"
 suggested_hardware: zero-a10g
 models:
-  - biohub/dynacell-checkpoints
+  - biohub/DynaCell
 datasets:
   - biohub/dynacell-demo-data
 ---
@@ -38,7 +38,7 @@ The page has three sections: **Data** (browse phase and experimental fluorescenc
 Demo data ([`biohub/dynacell-demo-data`](https://huggingface.co/datasets/biohub/dynacell-demo-data))
 is one held-out test field of view per marker, cropped from the DynaCell v1 release
 (`s3://dynacell/v1/data/biohub-a549/test/`). The checkpoints
-([`biohub/dynacell-checkpoints`](https://huggingface.co/biohub/dynacell-checkpoints)) are the
+([`biohub/DynaCell`](https://huggingface.co/biohub/DynaCell)) are the
 released A549-trained models (`s3://dynacell/v1/models/a549/`).
 
 Code: [VisCy `applications/dynacell`](https://github.com/mehta-lab/VisCy/tree/dynacell-models/applications/dynacell).

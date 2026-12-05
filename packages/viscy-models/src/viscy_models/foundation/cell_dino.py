@@ -9,8 +9,8 @@ embedding regardless of the input channel count.
 
 Weights are loaded from a local ``.pth`` state_dict; nothing is fetched
 from the network.  The caller passes the path explicitly via
-``weights_path``; one example location (Biohub HPC) is
-``/hpc/projects/organelle_phenotyping/models/CELL-DINO/model_weights/weights/``.
+``weights_path`` after obtaining the weights through FAIR's access and terms
+process. VisCy does not provide or redistribute CELL-DINO weights.
 """
 
 from __future__ import annotations

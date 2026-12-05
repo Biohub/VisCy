@@ -2361,6 +2361,11 @@ def _snapshot_field(cfg: DictConfig, cfg_field: str):
     return node
 
 
+def _snapshot_grouped_fields(cfg: DictConfig) -> dict[str, object]:
+    """Capture the base values checked for every condition in a grouped evaluation."""
+    return {field: _snapshot_field(cfg, field) for field in (*_MODEL_LOADING_FIELDS, *_GROUPED_SHARED_FIELDS)}
+
+
 def _seg_model_required(cfg: DictConfig) -> bool:
     """Mirror ``prepare_segmentation_model``'s load decision without instantiating.
 
@@ -2704,9 +2709,7 @@ def evaluate_predictions_grouped(config: DictConfig) -> list[tuple[str, tuple]]:
     for key in _GROUPING_KEYS:
         if key in models_base:
             del models_base[key]
-    base_snapshot = {
-        field: _snapshot_field(models_base, field) for field in (*_MODEL_LOADING_FIELDS, *_GROUPED_SHARED_FIELDS)
-    }
+    base_snapshot = _snapshot_grouped_fields(models_base)
     base_seg_required = _seg_model_required(models_base)
 
     models: EvalModels | None = None

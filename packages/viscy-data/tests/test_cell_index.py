@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 import yaml
 from iohub import open_ome_zarr
+from iohub.ngff.models import ChannelAxisMeta, SpaceAxisMeta, TimeAxisMeta, TransformationMeta
 
 from viscy_data._typing import (
     CELL_INDEX_BIOLOGY_COLUMNS,
@@ -24,6 +25,7 @@ from viscy_data.cell_index import (
     _parse_bbox_min_size,
     _parse_bbox_to_centroid,
     _reconstruct_lineage,
+    build_ops_cell_index,
     build_timelapse_cell_index,
     convert_ops_parquet,
     read_cell_index,
@@ -559,3 +561,44 @@ class TestConvertOpsParquet:
         result = read_cell_index(output)
         for field in CELL_INDEX_SCHEMA:
             assert field.name in result.columns
+
+
+class TestOPSPixelSizes:
+    """build_ops_cell_index writes pixel sizes converted to µm per axis."""
+
+    @staticmethod
+    def _build(tmp_path: Path, unit: str | None, zyx_scale: tuple[float, float, float]) -> pd.DataFrame:
+        store_path = tmp_path / "ops.zarr"
+        labels_path = tmp_path / "labels"
+        axes = [
+            TimeAxisMeta(name="T", unit="second"),
+            ChannelAxisMeta(name="C"),
+            *[SpaceAxisMeta(name=name, unit=unit) for name in "ZYX"],
+        ]
+        with open_ome_zarr(store_path, layout="hcs", mode="w", channel_names=["GFP"], axes=axes) as plate:
+            position = plate.create_position("A", "1", "0")
+            position.create_zeros(
+                "0",
+                shape=(1, 1, 1, 32, 32),
+                dtype=np.uint16,
+                transform=[TransformationMeta(type="scale", scale=[1.0, 1.0, *zyx_scale])],
+            )
+        labels_path.mkdir()
+        pd.DataFrame(
+            {"segmentation_id": [1, 2], "bbox": ["(2, 2, 12, 12)", "(16, 16, 28, 28)"], "channel": ["GFP", "GFP"]}
+        ).to_csv(labels_path / "A1_linked_pheno_iss.csv", index=False)
+        return build_ops_cell_index(store_path, labels_path, "ops", tmp_path / "ops.parquet")
+
+    def test_converts_nanometers(self, tmp_path):
+        df = self._build(tmp_path, "nanometer", (1000.0, 650.0, 650.0))
+        assert df["pixel_size_xy_um"].tolist() == pytest.approx([0.65, 0.65])
+        assert df["pixel_size_z_um"].tolist() == pytest.approx([1.0, 1.0])
+
+    def test_rejects_rectangular_pixels(self, tmp_path):
+        with pytest.raises(ValueError, match="Y spacing"):
+            self._build(tmp_path, "micrometer", (1.0, 0.5, 0.25))
+
+    @pytest.mark.parametrize(("unit", "match"), [("inch", "Unsupported spatial unit 'inch'"), (None, "no unit")])
+    def test_rejects_unknown_units(self, tmp_path, unit, match):
+        with pytest.raises(ValueError, match=match):
+            self._build(tmp_path, unit, (1.0, 0.65, 0.65))

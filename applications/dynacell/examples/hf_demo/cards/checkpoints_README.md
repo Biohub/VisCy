@@ -60,7 +60,7 @@ through VisCy:
 ```python
 from huggingface_hub import hf_hub_download
 
-ckpt = hf_hub_download("biohub/dynacell-checkpoints", "vscyto3d_caax.ckpt")
+ckpt = hf_hub_download("biohub/DynaCell", "vscyto3d_caax.ckpt")
 # load via dynacell.engine.DynacellUNet / DynacellFlowMatching (see VisCy)
 ```
 

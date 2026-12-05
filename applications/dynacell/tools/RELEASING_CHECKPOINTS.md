@@ -10,7 +10,7 @@ retrained model is published (see *Updating after a retrain* below).
 
 ```
 dynacell_v1/models/
-├── checkpoints.csv                                    # manifest (written on --execute)
+├── checkpoints.csv                                    # public manifest (written on --execute)
 └── {ipsc,a549,joint}/{nucleus,membrane,er,mito}/{model_slug}/
         epoch=NNN-step=MMMM.ckpt                        # original filename preserved
         config.yaml                                     # fit config (architecture)
@@ -48,11 +48,13 @@ The bare `celldiff` (pre-`_r2`) dir is deliberately never published.
 # dry run (default): print coverage matrix + copy plan + pending/not-trained, no writes
 uv run python applications/dynacell/tools/assemble_release_checkpoints.py
 
-# execute: copy resolved ckpts + config.yaml into <dest>/models/ and write checkpoints.csv
-uv run python applications/dynacell/tools/assemble_release_checkpoints.py --execute
+# execute: copy resolved ckpts + config.yaml into <dest>/models/, write checkpoints.csv,
+# and write the internal provenance CSV outside <dest>
+uv run python applications/dynacell/tools/assemble_release_checkpoints.py --execute --provenance <internal-dir>/checkpoints_provenance.csv
 ```
 
-`--dest` overrides the release root; `--manifest` overrides the CSV path.
+`--dest` overrides the release root; `--manifest` overrides the CSV path;
+`--provenance` writes the internal source-path CSV (required with `--execute`).
 `--models` selects which architectures to publish — it defaults to the **paper
 set** `fnet3d,unext2,vscyto3d,unetvit3d,celldiff,pix2pix3d` (the release
 `models/README.md` list). Pix2Pix3D joined the default on 2026-10-05: it is one of
@@ -106,8 +108,9 @@ To re-verify a checkpoint's training data, check its lineage, not `config.yaml`:
    tool reads only the config — it does not pick "latest" itself.
 3. **Dry-run** the assembler and confirm the new epochs match the re-evaluated
    runs.
-4. **`--execute`**: overwrites exactly the changed leaves and rewrites
-   `checkpoints.csv`. Unchanged leaves are byte-identical re-copies (safe).
+4. **`--execute --provenance PATH`**: overwrites exactly the changed leaves and rewrites
+   `checkpoints.csv`. `PATH` must be outside `--dest`: it records each row's source
+   checkpoint, source config and release path, which stay internal. Unchanged leaves are byte-identical re-copies (safe).
 5. Update `models/README.md`, the
    [Confluence "Checkpoints used for evaluations" page][ckpt-page], and re-sync
    `models/` to S3.

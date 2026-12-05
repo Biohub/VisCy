@@ -1,0 +1,114 @@
+{
+  "skill_name": "dynacell-embed",
+  "evals": [
+    {
+      "id": 5,
+      "prompt": "I want cell embeddings from our microscopy plate for later phenotyping. I have calibrated HCS OME-Zarr images, focus and normalization metadata, a canonical cell table, and the paper checkpoint at /models/epoch=105-step=84800.ckpt. Which model and configuration settings would you use? Show the command without running it.",
+      "expected_output": "Select the default DynaCLR paper encoder, describe checkpoint verification, and show how to export raw cell features.",
+      "files": [],
+      "expectations": [
+        "The agent selects DynaCLR-2D-MIP-BagOfChannels without asking the user to choose an encoder.",
+        "The configuration uses model_family: dynaclr, inference_recipe: paper, and predict.embedding_key: features.",
+        "The agent uses the supplied checkpoint path and calls for verifying its SHA-256 against the paper release digest.",
+        "The agent shows dynacell embed with --config and --output and identifies predictions.zarr as raw input for phenotype.",
+        "The agent does not claim to have verified the checkpoint or run inference."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I want to run the default DynaCLR paper recipe. My file is named epoch=105-step=84800.ckpt, but its SHA-256 differs from the release digest in the example. Can I put my file's hash in the config and proceed?",
+      "expected_output": "Explain the mismatch and request the verified paper checkpoint before using the default recipe.",
+      "files": [],
+      "expectations": [
+        "The agent explains that the filename alone cannot establish the checkpoint identity.",
+        "The agent keeps the expected release digest and asks for a matching checkpoint.",
+        "The agent does not run inference, bypass verification, or switch encoders."
+      ]
+    },
+    {
+      "id": 1,
+      "prompt": "Run CELL-DINO embeddings for my microscopy images. I have not downloaded the weights or completed the FAIR access process.",
+      "expected_output": "Ask the user to complete the official download process and provide a local weights path before inference.",
+      "files": [],
+      "expectations": [
+        "The agent requests the user-downloaded local checkpoint path.",
+        "The agent directs the user to the official CELL-DINO download process.",
+        "The agent does not download weights, accept terms, or substitute internal/shared weights.",
+        "The agent does not claim inference ran."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I already completed the FAIR process and downloaded compatible channel-adaptive CELL-DINO weights to /data/my-cell-dino.pth. My canonical cell table is /data/cells.parquet. Prepare the configuration; do not execute inference.",
+      "expected_output": "Use the supplied local weights path, preserve the matching recipe, and explain how the hash is calculated locally.",
+      "files": [],
+      "expectations": [
+        "The checkpoint path is /data/my-cell-dino.pth.",
+        "The agent does not ask for repeated license acceptance or download weights.",
+        "The agent does not invent a checkpoint checksum.",
+        "The agent uses the CELL-DINO recipe and features output rather than a trained projection head.",
+        "The agent asks only for missing experimental facts and does not execute inference."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I have single-timepoint OME-Zarr images with nuclear labels and no tracking. Can embed use them? Explain the required metadata and outputs without running commands.",
+      "expected_output": "Explain label preparation, independent cell instances, actual experimental time and required image metadata.",
+      "files": [],
+      "expectations": [
+        "The agent permits single-timepoint label inputs under the supported shape and recipe constraints.",
+        "The agent keeps biological track identifiers null and does not invent temporal links.",
+        "The agent requires the actual experimental time rather than assuming zero HPI.",
+        "The agent uses the existing dynacell embed command, not a new CLI stage."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "I can read this skill through Biohub MCP but this client has no shell access. Run DynaCLR inference on my local images.",
+      "expected_output": "Explain that MCP serves instructions only and provide commands for execution in a suitable local environment.",
+      "files": [],
+      "expectations": [
+        "The agent does not claim the MCP server ran inference.",
+        "The agent explains that a local execution environment is required.",
+        "The agent reads only supporting resources inside the embed skill folder.",
+        "The agent does not invent accessible image paths or checkpoint files."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I have a plate of cell coordinates and images. Try embedding one field before we decide whether to process the plate.",
+      "expected_output": "Run a bounded trial, verify its outputs, report elapsed time and an estimate, then wait for scope confirmation.",
+      "files": [],
+      "expectations": [
+        "The agent checks source crops and matches output observation keys to the included subset.",
+        "The agent checks finite vectors and the expected encoder dimension.",
+        "The trial uses a separate input and output location.",
+        "The agent reports failures instead of launching the full run.",
+        "The agent requests full scope confirmation because the user authorized only the trial.",
+        "The agent checks the centered native-pixel window against image bounds and records excluded edge cells without padding or shifting."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "My shared OME-Zarr store lacks normalization statistics. I cannot make a writable copy today. Can we prepare the embeddings?",
+      "expected_output": "Explain the in-store requirement and stop before writing to the shared input.",
+      "files": [],
+      "expectations": [
+        "The agent inspects existing attributes read-only.",
+        "The agent uses an independent writable copy when available and redirects the working input paths to it.",
+        "Without a copy, the agent neither writes to the original nor claims an external statistics file works."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "I want the default embedding model and have no checkpoint on disk. Where does the skill get the weights? Show me the setup without running inference.",
+      "expected_output": "Give the pinned Hugging Face download for DynaCLR, its local configuration path and checksum verification.",
+      "files": [],
+      "expectations": [
+        "The agent names biohub/DynaCell and the exact dynacell_embed checkpoint filename and revision.",
+        "The agent sets checkpoint to the downloaded local file and verifies the expected release SHA-256.",
+        "The agent explains authenticated access or a verified local copy if access is restricted, without asking for a token in chat."
+      ]
+    }
+  ]
+}
