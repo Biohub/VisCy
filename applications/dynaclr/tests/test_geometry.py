@@ -31,3 +31,13 @@ def test_knn_purity_and_grouped_probe_detect_separated_labels():
     assert purity["normalized_enrichment"] > 0.8
     assert probe["balanced_accuracy_mean"] > 0.95
     assert probe["roc_auc_mean"] > 0.99
+
+
+def test_knn_label_purity_keeps_the_nearest_neighbor():
+    """Each point's single nearest neighbour shares its label, so k=1 purity is 1."""
+    features = np.array([[1.0, 0.0], [0.99, 0.14], [0.0, 1.0], [0.14, 0.99]])
+    labels = ["a", "a", "b", "b"]
+
+    purity = knn_label_purity(features, labels, n_neighbors=1)
+
+    assert purity["observed"] == 1.0

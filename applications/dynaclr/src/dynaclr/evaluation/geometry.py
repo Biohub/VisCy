@@ -90,8 +90,9 @@ def knn_label_purity(
     if len(array) <= n_neighbors:
         raise ValueError("n_neighbors must be smaller than the sample count")
 
-    neighbors = NearestNeighbors(n_neighbors=n_neighbors + 1, metric="cosine").fit(array)
-    indices = neighbors.kneighbors(return_distance=False)[:, 1:]
+    # kneighbors() without X already excludes each query point from its own neighbours.
+    neighbors = NearestNeighbors(n_neighbors=n_neighbors, metric="cosine").fit(array)
+    indices = neighbors.kneighbors(return_distance=False)
     observed = float((label_array[indices] == label_array[:, None]).mean())
     _, counts = np.unique(label_array, return_counts=True)
     prevalence = counts / counts.sum()
