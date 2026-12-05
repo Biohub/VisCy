@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import pytest
 from iohub.ngff import open_ome_zarr
+from iohub.ngff.models import TransformationMeta
 
 from dynaclr.data.dataset import MultiExperimentTripletDataset
 from dynaclr.data.experiment import ExperimentRegistry
@@ -151,6 +152,41 @@ class TestFlatParquetRegistry:
             with open_ome_zarr(fov_path, mode="r") as pos:
                 assert exp.pixel_size_xy_um == pytest.approx(float(pos.scale[-1]))
                 assert exp.pixel_size_z_um == pytest.approx(float(pos.scale[-3]))
+
+    @staticmethod
+    def _legacy_parquet_with_scale(df, tmp_path, unit: str, zyx_scale: tuple[float, float, float]):
+        """Rewrite every source FOV's OME scale and axis unit; drop the parquet pixel sizes."""
+        for store_path in df["store_path"].unique():
+            with open_ome_zarr(store_path, mode="r+") as plate:
+                for _, pos in plate.positions():
+                    for axis in pos.metadata.multiscales[0].axes[-3:]:
+                        axis.unit = unit
+                    pos.set_transform("0", [TransformationMeta(type="scale", scale=[1.0, 1.0, *zyx_scale])])
+        legacy_df = df.copy()
+        legacy_df["pixel_size_xy_um"] = None
+        legacy_df["pixel_size_z_um"] = None
+        legacy_path = tmp_path / f"legacy_{unit}.parquet"
+        legacy_df.to_parquet(legacy_path)
+        return legacy_path
+
+    def test_ome_fallback_converts_units(self, flat_parquet_setup, tmp_path):
+        """A 108 nm / 300 nm store falls back to 0.108 / 0.3 µm, not 108 / 300."""
+        _, _, df = flat_parquet_setup
+        legacy_path = self._legacy_parquet_with_scale(df, tmp_path, "nanometer", (300.0, 108.0, 108.0))
+        registry, _ = ExperimentRegistry.from_cell_index(
+            legacy_path, reference_pixel_size_xy_um=0.108, reference_pixel_size_z_um=0.3
+        )
+        for exp in registry.experiments:
+            assert exp.pixel_size_xy_um == pytest.approx(0.108)
+            assert exp.pixel_size_z_um == pytest.approx(0.3)
+            assert registry.scale_factors[exp.name] == pytest.approx((1.0, 1.0, 1.0))
+
+    def test_ome_fallback_rejects_rectangular_pixels(self, flat_parquet_setup, tmp_path):
+        """One XY pixel size cannot describe 0.2 x 0.1 µm pixels; X must not stand in for Y."""
+        _, _, df = flat_parquet_setup
+        legacy_path = self._legacy_parquet_with_scale(df, tmp_path, "micrometer", (0.3, 0.2, 0.1))
+        with pytest.raises(ValueError, match="Y spacing"):
+            ExperimentRegistry.from_cell_index(legacy_path, reference_pixel_size_xy_um=0.1)
 
     def test_valid_anchors_have_channel_name(self, flat_parquet_setup):
         index, _, _ = flat_parquet_setup

@@ -8,6 +8,7 @@ resolution, tau-range conversion, and Z-range auto-resolution, backed by
 from __future__ import annotations
 
 import logging
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +18,7 @@ from iohub.ngff import open_ome_zarr
 
 from viscy_data.cell_index import read_cell_index
 from viscy_data.collection import ChannelEntry, Collection, ExperimentEntry, load_collection
+from viscy_data.triplet import _read_spacing_um
 
 _logger = logging.getLogger(__name__)
 
@@ -366,14 +368,29 @@ class ExperimentRegistry:
         # so we open one FOV directly (store_path/well/fov) instead of
         # iterating all positions.
         channel_names_cache: dict[str, list[str]] = {}
-        pixel_sizes_cache: dict[str, tuple[float, float]] = {}
 
         for store_path, group in df.groupby("store_path"):
             first = group.iloc[0]
             fov_path = f"{store_path}/{first['well']}/{first['fov']}"
             with open_ome_zarr(fov_path, mode="r") as pos:
                 channel_names_cache[str(store_path)] = list(pos.channel_names)
-                pixel_sizes_cache[str(store_path)] = (float(pos.scale[-1]), float(pos.scale[-3]))
+
+        # Parquets without pixel sizes fall back to the store's OME scale,
+        # converted to µm with each axis's unit. Read lazily so stores whose
+        # parquet rows carry pixel sizes are never required to declare units.
+        ome_pixel_sizes_cache: dict[str, tuple[float, float]] = {}
+
+        def ome_pixel_sizes(store_path: str) -> tuple[float, float]:
+            """Return ``(xy, z)`` spacing in µm from the store's OME metadata."""
+            if store_path not in ome_pixel_sizes_cache:
+                z_um, y_um, x_um = _read_spacing_um(store_path, ("z", "y", "x"))
+                if not math.isclose(y_um, x_um, rel_tol=1e-6):
+                    raise ValueError(
+                        f"Store {store_path} has Y spacing {y_um} µm and X spacing {x_um} µm; "
+                        "pixel_size_xy_um can only describe square pixels."
+                    )
+                ome_pixel_sizes_cache[store_path] = (x_um, z_um)
+            return ome_pixel_sizes_cache[store_path]
 
         # Step 2: Derive per-experiment channels from flat (marker, channel_name) columns.
         exp_channels: dict[str, list[ChannelEntry]] = defaultdict(list)
@@ -427,7 +444,7 @@ class ExperimentRegistry:
                 if not ps.empty:
                     pixel_size_xy_um = float(ps.iloc[0])
             if pixel_size_xy_um is None:
-                pixel_size_xy_um = pixel_sizes_cache[store_path][0]
+                pixel_size_xy_um = ome_pixel_sizes(store_path)[0]
 
             pixel_size_z_um = None
             if "pixel_size_z_um" in exp_group.columns:
@@ -435,7 +452,7 @@ class ExperimentRegistry:
                 if not ps.empty:
                     pixel_size_z_um = float(ps.iloc[0])
             if pixel_size_z_um is None:
-                pixel_size_z_um = pixel_sizes_cache[store_path][1]
+                pixel_size_z_um = ome_pixel_sizes(store_path)[1]
 
             experiments.append(
                 ExperimentEntry(
