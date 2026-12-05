@@ -488,6 +488,29 @@ def test_dry_run_no_output_or_model_init(dataset, tmp_path):
     assert not Path(config.output).exists()
 
 
+@pytest.mark.parametrize("empty_range", ["3:3", "5:3"])
+def test_empty_time_range_is_rejected_not_all_frames(dataset, tmp_path, empty_range):
+    config, _, _ = dataset
+    path = tmp_path / "config.yml"
+    path.write_text(
+        yaml.safe_dump(
+            dict(
+                dataset=config.dataset,
+                source=config.source,
+                focus_source=config.focus_source,
+                tracks=config.tracks,
+                output=config.output,
+            )
+        )
+    )
+    result = CliRunner().invoke(main, ["--config", str(path), "--time", empty_range, "--dry-run"])
+    assert result.exit_code != 0
+    assert "selects no frames" in result.output
+    control = CliRunner().invoke(main, ["--config", str(path), "--time", "1:3", "--dry-run"])
+    assert control.exit_code == 0, control.output
+    assert json.loads(control.output)["selected"][0]["timepoints"] == [1, 2]
+
+
 def test_mixed_well_marker_resolution_and_overlapping_selectors_rejected(tmp_path):
     raw = dict(
         dataset="mixed",

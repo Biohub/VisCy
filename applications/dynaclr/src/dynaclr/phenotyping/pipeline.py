@@ -485,7 +485,11 @@ def _values(options, integer=False):
                 parts = [int(x) for x in value.split(":")]
                 if len(parts) not in (2, 3):
                     raise click.BadParameter("Time range: start:stop[:step]")
-                values.extend(range(*parts))
+                frames = range(*parts)
+                # An empty selection would otherwise read as "all frames".
+                if not frames:
+                    raise click.BadParameter(f"Time range {value!r} selects no frames")
+                values.extend(frames)
             else:
                 values.append(int(value) if integer else normalize_fov(value))
     return tuple(sorted(set(values)))
