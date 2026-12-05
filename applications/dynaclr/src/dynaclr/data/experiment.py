@@ -386,14 +386,23 @@ class ExperimentRegistry:
             return ome_pixel_sizes_cache[store_path]
 
         # Step 2: Derive per-experiment channels from flat (marker, channel_name) columns.
+        # A channel name carrying several markers (one acquisition channel used
+        # for different organelles by well) pins each marker to the wells its
+        # rows occupy, as the collection YAML did; single-marker channels keep
+        # empty wells (= all wells).
         exp_channels: dict[str, list[ChannelEntry]] = defaultdict(list)
-        exp_seen: dict[str, set[str]] = defaultdict(set)
-        for (exp_name, marker, ch_name), _ in df.groupby(["experiment", "marker", "channel_name"]):
-            exp_name, marker, ch_name = str(exp_name), str(marker), str(ch_name)
-            key = (ch_name, marker)
-            if key not in exp_seen[exp_name]:
-                exp_channels[exp_name].append(ChannelEntry(name=ch_name, marker=marker))
-                exp_seen[exp_name].add(key)
+        for exp_name, exp_group in df.groupby("experiment"):
+            channel_wells = exp_group.groupby(["marker", "channel_name"])["well"].unique()
+            markers_per_channel = channel_wells.index.get_level_values("channel_name").value_counts()
+            for (marker, ch_name), wells in channel_wells.items():
+                shared = markers_per_channel[ch_name] > 1
+                exp_channels[str(exp_name)].append(
+                    ChannelEntry(
+                        name=str(ch_name),
+                        marker=str(marker),
+                        wells=sorted(str(w) for w in wells) if shared else [],
+                    )
+                )
 
         # Step 3: Build ExperimentEntry per experiment.
         experiments: list[ExperimentEntry] = []

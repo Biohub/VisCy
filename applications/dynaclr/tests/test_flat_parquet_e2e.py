@@ -444,3 +444,63 @@ class TestAnchorPositiveComposition:
         # Meta should contain experiment and perturbation at minimum
         assert "experiment" in meta[0]
         assert "perturbation" in meta[0]
+
+
+# ---------------------------------------------------------------------------
+# Shared acquisition channel carrying different markers by well
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def shared_channel_parquet(tmp_path, _create_experiment, _write_collection_yaml):
+    """One plate whose GFP channel is SEC61B in A/1 and TOMM20 in B/1."""
+    from viscy_data.cell_index import build_timelapse_cell_index
+
+    entry = _create_experiment(
+        tmp_path,
+        "box_plate",
+        channel_names=["Phase3D", "GFP"],
+        wells=[("A", "1"), ("B", "1")],
+        perturbation_wells={"ctrl": ["A/1", "B/1"]},
+        n_tracks=2,
+        n_t=3,
+        channels=[
+            ChannelEntry(name="Phase3D", marker="Phase3D"),
+            ChannelEntry(name="GFP", marker="SEC61B", wells=["A/1"]),
+            ChannelEntry(name="GFP", marker="TOMM20", wells=["B/1"]),
+        ],
+        pixel_size_xy_um=0.108,
+        pixel_size_z_um=0.3,
+    )
+    yaml_path = _write_collection_yaml(tmp_path, [entry])
+    parquet_path = tmp_path / "box_plate.parquet"
+    df = build_timelapse_cell_index(yaml_path, parquet_path, num_workers=1)
+    return parquet_path, df
+
+
+def test_from_cell_index_carries_wells_of_shared_channel(shared_channel_parquet):
+    """Markers sharing one acquisition channel keep their disjoint well assignments."""
+    parquet_path, _ = shared_channel_parquet
+
+    registry, _ = ExperimentRegistry.from_cell_index(parquet_path)
+
+    (exp,) = registry.experiments
+    wells = {(ch.name, ch.marker): ch.wells for ch in exp.channels}
+    assert wells == {
+        ("Phase3D", "Phase3D"): [],
+        ("GFP", "SEC61B"): ["A/1"],
+        ("GFP", "TOMM20"): ["B/1"],
+    }
+
+
+def test_from_cell_index_rejects_overlapping_shared_channel_wells(shared_channel_parquet, tmp_path):
+    """A well whose shared channel rows carry two markers stays ambiguous and raises."""
+    _, df = shared_channel_parquet
+    overlap = df.copy()
+    sec61b_a1 = (overlap["well"] == "A/1") & (overlap["marker"] == "SEC61B")
+    overlap.loc[sec61b_a1 & (overlap["track_id"] == overlap["track_id"].min()), "marker"] = "TOMM20"
+    overlap_path = tmp_path / "overlap.parquet"
+    overlap.to_parquet(overlap_path)
+
+    with pytest.raises(ValueError, match="claimed by both"):
+        ExperimentRegistry.from_cell_index(overlap_path)
