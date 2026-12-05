@@ -7,7 +7,7 @@ inference_recipe: paper
 # Default: DynaCLR-2D-MIP-BagOfChannels, epoch 105, step 84800. Set the local path.
 checkpoint: models/epoch=105-step=84800.ckpt
 # Verify the downloaded checkpoint against this release digest.
-checkpoint_sha256: e409a5a079aace593f50c4e8f652aabd1f408670adc6989514f0fe996de242df
+checkpoint_sha256: 9a89d38eae8aedd741520b20b786248b6040e245e51688ea7cd36eee4a2f53cd
 # TODO: Supply the canonical cell table, or replace cell_index with labels using CONTRACT.md.
 cell_index: cells.parquet
 # TODO (agent): Record checkpoint, preprocessing and features/projections identity.
