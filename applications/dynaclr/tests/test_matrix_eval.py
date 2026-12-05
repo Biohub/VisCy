@@ -152,3 +152,17 @@ def test_representation_as_x_supports_marker_specific_width():
     selected = representation_as_x(adata, "X_normalized_pca80")
     assert selected.shape == (4, 3)
     np.testing.assert_array_equal(selected.X, 1.0)
+
+
+def test_raw_unit_reruns_when_embeddings_are_replaced_in_place(tmp_path, monkeypatch):
+    path = tmp_path / "SEC61B.zarr"
+    _write_embedding(path)
+    unit = matrix_eval.EvaluationUnit(**{**_unit(tmp_path, input_paths=(path,)).__dict__, "embedding_key": "X"})
+    monkeypatch.setitem(matrix_eval._RUNNERS, "smoothness", lambda resolved: None)
+    assert matrix_eval.run_unit(unit)
+    assert matrix_eval.unit_is_complete(unit)
+
+    adata = ad.read_zarr(path)
+    adata.X = np.arange(adata.X.size, dtype=np.float32).reshape(adata.X.shape)
+    adata.write_zarr(path)  # same path, same shape, different embeddings
+    assert not matrix_eval.unit_is_complete(unit)

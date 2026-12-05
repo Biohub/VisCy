@@ -533,7 +533,7 @@ def _two_exp_collection_yaml(tmp_path) -> Path:
 
 
 def _mark_done(tmp_path, dataset: str) -> None:
-    """Create complete per-marker embedding zarrs (dir + zarr.json) for a dataset."""
+    """Write complete per-marker AnnData embedding zarrs for a dataset."""
     for marker in _MARKERS:
         d = (
             tmp_path
@@ -547,8 +547,8 @@ def _mark_done(tmp_path, dataset: str) -> None:
             / "embeddings"
             / f"{marker}.zarr"
         )
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "zarr.json").write_text("{}")
+        d.parent.mkdir(parents=True, exist_ok=True)
+        _write_store(d)
 
 
 def _mark_normalized(tmp_path, dataset: str) -> None:
@@ -780,3 +780,29 @@ def test_dry_run_prints_four_stage_dependencies(tmp_path, capsys):
         "normalize",
         "eval",
     ]
+
+
+def _write_store(path: Path, n_obs: int = 3) -> Path:
+    import anndata as ad
+    import pandas as pd
+
+    from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
+
+    obs = pd.DataFrame({"t": range(n_obs)}, index=[str(i) for i in range(n_obs)])
+    write_anndata_zarr(ad.AnnData(X=np.ones((n_obs, 4), dtype=np.float32), obs=obs), path)
+    return path
+
+
+def test_embedding_complete_requires_a_finished_anndata_write(tmp_path):
+    import zarr
+
+    empty = tmp_path / "empty.zarr"
+    zarr.open_group(str(empty), mode="w")  # group metadata, no X
+    assert not submit_matrix._embedding_complete(empty)
+
+    written = _write_store(tmp_path / "written.zarr")
+    assert submit_matrix._embedding_complete(written)
+
+    # Consolidated metadata is anndata's last write step; without it the write did not finish.
+    (written / ".zmetadata").unlink()
+    assert not submit_matrix._embedding_complete(written)

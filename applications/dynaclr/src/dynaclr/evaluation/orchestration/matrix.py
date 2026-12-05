@@ -35,6 +35,7 @@ Usage::
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -112,13 +113,22 @@ def matrix_preflight(models: list[dict], *, source_root: Path = SOURCE_DATASETS_
 
 
 def _embedding_complete(output_path: Path) -> bool:
-    """Whether a per-marker embedding zarr exists and looks fully written.
+    """Whether a per-marker embedding zarr holds a finished AnnData write.
 
-    Metadata-only (no array load): the dir must exist and carry a top-level
-    ``zarr.json`` (v3) or ``.zgroup`` (v2). A bare directory left by a
-    crash mid-write (no group metadata) counts as NOT complete, so it re-runs.
+    Metadata-only (no array load). ``AnnData.write_zarr`` clears the store when
+    it opens it and consolidates metadata as its last step, so consolidated
+    metadata listing a dense ``X`` exists only once a write has finished. An
+    empty group, a crash mid-write, or a store without ``X`` counts as NOT
+    complete, so it re-runs.
     """
-    return output_path.exists() and ((output_path / "zarr.json").exists() or (output_path / ".zgroup").exists())
+    v2 = output_path / ".zmetadata"
+    if v2.is_file():
+        return "X/.zarray" in json.loads(v2.read_text())["metadata"]
+    v3 = output_path / "zarr.json"
+    if v3.is_file():
+        consolidated = json.loads(v3.read_text()).get("consolidated_metadata") or {}
+        return "shape" in consolidated.get("metadata", {}).get("X", {})
+    return False
 
 
 def _normalized_complete(output_path: Path, embedding_key: str = "X_normalized_pca80") -> bool:

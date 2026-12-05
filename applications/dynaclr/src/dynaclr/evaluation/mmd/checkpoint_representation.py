@@ -12,6 +12,7 @@ from dynaclr.evaluation.mmd.export_representation import (
     export_pooled_representation,
     load_pooled_representation_config,
 )
+from dynaclr.evaluation.orchestration.matrix import _embedding_complete
 from dynaclr.evaluation.paths import NORMALIZATION_RECIPE
 from dynaclr.evaluation.predict_triplet import plan_predict_runs
 from viscy_data.collection import load_collection
@@ -30,10 +31,6 @@ class CheckpointRepresentationPlan:
     input_paths: tuple[Path, ...]
     experiments: tuple[str, ...]
     artifact_dir: Path
-
-
-def _embedding_complete(path: Path) -> bool:
-    return path.is_dir() and ((path / "zarr.json").exists() or (path / ".zgroup").exists())
 
 
 def plan_checkpoint_representation(

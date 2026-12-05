@@ -24,7 +24,7 @@ import click
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
-from dynaclr.evaluation.orchestration.matrix import load_matrix, resolve_checkpoints
+from dynaclr.evaluation.orchestration.matrix import _embedding_complete, load_matrix, resolve_checkpoints
 from dynaclr.evaluation.paths import APPLICATION_ROOT, NORMALIZATION_RECIPE
 from dynaclr.evaluation.predict_triplet import plan_predict_runs
 from viscy_data.collection import load_collection
@@ -206,10 +206,41 @@ def _resolved_evaluation_config(unit: EvaluationUnit) -> dict[str, Any] | None:
     return load_config(path)
 
 
+def _raw_store_identity(path: Path) -> str | None:
+    """Identify the ``X`` a store holds, independent of paths and mtimes.
+
+    Hashes the ``X`` metadata, every chunk file's name and size, and the bytes
+    of the first and last chunk files. Raw embeddings are written whole, so a
+    store re-predicted in place changes the compressed chunk sizes and the
+    sampled chunks, while reading two chunks keeps this cheap on stores of
+    hundreds of megabytes. Returns ``None`` when ``X`` is absent.
+    """
+    x_dir = Path(path) / "X"
+    if not x_dir.is_dir():
+        return None
+    files = sorted(item for item in x_dir.rglob("*") if item.is_file())
+    metadata_names = {".zarray", ".zattrs", "zarr.json"}
+    chunks = [item for item in files if item.name not in metadata_names]
+    digest = hashlib.sha256()
+    for item in files:
+        relative = item.relative_to(x_dir).as_posix()
+        if item.name in metadata_names:
+            digest.update(f"{relative}\0".encode() + item.read_bytes())
+        else:
+            digest.update(f"{relative}\0{item.stat().st_size}\0".encode())
+    for item in dict.fromkeys(chunks[:1] + chunks[-1:]):
+        digest.update(item.read_bytes())
+    return digest.hexdigest()
+
+
 def _representation_fingerprints(unit: EvaluationUnit) -> list[str | None]:
-    """Return the saved Step-0 fit identity for each input store."""
+    """Return the identity of the representation each input store holds.
+
+    Raw ``X`` uses :func:`_raw_store_identity`; prepared keys use the saved
+    Step-0 fit identity.
+    """
     if unit.embedding_key == _RAW_EMBEDDING_KEY:
-        return [None] * len(unit.input_paths)
+        return [_raw_store_identity(path) for path in unit.input_paths]
     import zarr
     from anndata.io import read_elem
 
@@ -250,10 +281,6 @@ def unit_is_complete(unit: EvaluationUnit) -> bool:
     return manifest.get("status") == "complete" and manifest.get("fingerprint") == unit_fingerprint(unit)
 
 
-def _zarr_complete(path: Path) -> bool:
-    return path.is_dir() and ((path / "zarr.json").exists() or (path / ".zgroup").exists())
-
-
 def _has_representation(path: Path, embedding_key: str) -> bool:
     import zarr
 
@@ -265,7 +292,7 @@ def _has_representation(path: Path, embedding_key: str) -> bool:
 
 def validate_unit_inputs(unit: EvaluationUnit) -> None:
     """Fail before evaluation when a store or requested representation is absent."""
-    incomplete = [str(path) for path in unit.input_paths if not _zarr_complete(path)]
+    incomplete = [str(path) for path in unit.input_paths if not _embedding_complete(path)]
     if incomplete:
         preview = "\n".join(f"  - {path}" for path in incomplete[:20])
         raise FileNotFoundError(f"{unit.label}: {len(incomplete)} embedding store(s) missing/incomplete:\n{preview}")
@@ -280,7 +307,7 @@ def validate_unit_inputs(unit: EvaluationUnit) -> None:
 
 
 def _validate_raw_inputs(unit: EvaluationUnit) -> None:
-    incomplete = [str(path) for path in unit.input_paths if not _zarr_complete(path)]
+    incomplete = [str(path) for path in unit.input_paths if not _embedding_complete(path)]
     if incomplete:
         preview = "\n".join(f"  - {path}" for path in incomplete[:20])
         raise FileNotFoundError(
@@ -501,11 +528,11 @@ _RUNNERS = {
 }
 
 
-def _write_success(unit: EvaluationUnit) -> None:
+def _write_success(unit: EvaluationUnit, fingerprint: str) -> None:
     unit.output_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "status": "complete",
-        "fingerprint": unit_fingerprint(unit),
+        "fingerprint": fingerprint,
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "model_family": unit.model["family"],
         "run": unit.model["run"],
@@ -531,10 +558,13 @@ def run_unit(unit: EvaluationUnit, *, overwrite: bool = False) -> bool:
         click.echo(f"SKIP {unit.label}: current success manifest")
         return False
     validate_unit_inputs(unit)
+    # Identify the inputs before reading them, so a store replaced mid-run
+    # does not get recorded as the one these results came from.
+    fingerprint = unit_fingerprint(unit)
     unit.output_dir.mkdir(parents=True, exist_ok=True)
     click.echo(f"RUN  {unit.label} -> {unit.output_dir}")
     _RUNNERS[unit.evaluation.type](unit)
-    _write_success(unit)
+    _write_success(unit, fingerprint)
     return True
 
 

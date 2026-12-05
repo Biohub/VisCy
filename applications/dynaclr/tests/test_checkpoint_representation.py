@@ -3,14 +3,18 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import anndata as ad
+import numpy as np
+import pandas as pd
 import pytest
 
 from dynaclr.evaluation.mmd import checkpoint_representation as checkpoint
+from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
 
 
 def _complete(path: Path) -> Path:
-    path.mkdir(parents=True)
-    (path / "zarr.json").write_text("{}")
+    obs = pd.DataFrame(index=["0", "1"])
+    write_anndata_zarr(ad.AnnData(X=np.ones((2, 3), dtype=np.float32), obs=obs), path)
     return path
 
 
@@ -84,7 +88,7 @@ def test_plan_checkpoint_representation_rejects_unrepresented_experiment(monkeyp
 def test_plan_checkpoint_representation_rejects_incomplete_store(monkeypatch, tmp_path):
     _patch_plan(monkeypatch, tmp_path)
     incomplete = tmp_path / "DS_B_SEC61B.zarr"
-    (incomplete / "zarr.json").unlink()
+    (incomplete / ".zmetadata").unlink()
     with pytest.raises(FileNotFoundError, match="DS_B_SEC61B"):
         checkpoint.plan_checkpoint_representation(
             tmp_path / "collection.yml",
