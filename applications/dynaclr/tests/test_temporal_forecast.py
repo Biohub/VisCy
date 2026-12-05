@@ -109,6 +109,30 @@ def test_targets_are_strictly_pre_onset_and_right_censored() -> None:
     assert np.isnan(y[10:12]).all()
 
 
+def _single_track_targets(states: list[str]) -> np.ndarray:
+    labels = pd.DataFrame(
+        {
+            "experiment": ["ds"] * len(states),
+            "fov_name": ["f1"] * len(states),
+            "track_id": [1] * len(states),
+            "hours_post_perturbation": [float(i) for i in range(len(states))],
+            "infection_state": states,
+        }
+    )
+    event = ForecastEvent(name="infection", column="infection_state", negative="off", positive="on")
+    return build_forecast_targets(labels, [event], [1.0]).values[:, 0]  # noqa: PD011
+
+
+def test_track_positive_on_first_frame_gets_no_targets() -> None:
+    """A track already positive when first observed has no negative->positive transition."""
+    fated = _single_track_targets(["off", "off", "on"])
+    np.testing.assert_array_equal(fated, [0.0, 1.0, np.nan])
+    # Positive on the first frame: neither fated (no earlier negative) nor
+    # event-free (a positive was observed), so every row stays unlabelled.
+    assert np.isnan(_single_track_targets(["on", "off", "on"])).all()
+    assert np.isnan(_single_track_targets(["on", "on", "off"])).all()
+
+
 def test_fov_folds_are_deterministic_and_keep_groups_together() -> None:
     labels = pd.DataFrame(
         {

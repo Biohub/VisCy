@@ -298,7 +298,8 @@ def build_forecast_targets(
     """Build strict pre-onset targets with conservative right-censoring.
 
     Fated tracks require an observed negative state before the first positive
-    state. Rows at or after onset are excluded. Event-free tracks contribute a
+    state; a track whose first positive precedes every negative gets no
+    targets. Rows at or after onset are excluded. Event-free tracks contribute a
     negative target only when a negative annotation is observed at least one
     full forecast horizon later.
     """
@@ -342,10 +343,13 @@ def build_forecast_targets(
             negative_times = local_times[local_states == negative]
             positive_times = local_times[local_states == positive]
             onset = None
-            if len(negative_times) and len(positive_times):
-                eligible_onsets = positive_times[positive_times > np.min(negative_times)]
-                if len(eligible_onsets):
-                    onset = float(np.min(eligible_onsets))
+            if len(positive_times):
+                first_positive = float(np.min(positive_times))
+                if not (len(negative_times) and np.min(negative_times) < first_positive):
+                    # Positive from the first observation: no negative->positive
+                    # transition is observed, and the track is not event-free.
+                    continue
+                onset = first_positive
 
             for horizon_index, horizon in enumerate(horizons_hours):
                 head = head_offset + horizon_index
