@@ -479,6 +479,61 @@ def test_run_consistency_qc_split_by_microscope(tmp_path):
     assert frozenset(("ds_v2a", "ds_v2b")) not in pairs  # within-v2 pairs excluded from cross
 
 
+@pytest.mark.parametrize("pearson_normalization", [None, "control_mad_pca80"])
+def test_cross_group_block_masks_within_group_pairs(tmp_path, pearson_normalization):
+    """A cross block reports only across-group cells; within-group cells are NaN in every metric, never 0."""
+    datasets_root = tmp_path / "datasets"
+    output_dir = tmp_path / "qc_out"
+    specs = [("ds_v2a", 0.0, 0, "mantis_v2"), ("ds_v2b", 0.0, 1, "mantis_v2"), ("ds_v2c", 0.2, 2, "mantis_v2")]
+    specs.append(("ds_v1a", 5.0, 3, "mantis_v1"))
+    for dataset, shift, seed, scope in specs:
+        adata = _make_dataset_adata(dataset, shift, seed, microscope=scope)
+        # Control normalization needs controls at two or more timepoints.
+        adata.obs["hours_post_perturbation"] = np.tile([0.0, 1.0], adata.n_obs // 2)
+        store = embedding_store(dataset, "modelX", "run1", "ckptA", "TOMM20", datasets_root=datasets_root)
+        store.parent.mkdir(parents=True, exist_ok=True)
+        adata.write_zarr(str(store))
+    cfg = _qc_config(datasets_root, output_dir).model_copy(
+        update={"split_by": "microscope", "pearson_normalization": pearson_normalization, "save_plots": False}
+    )
+    run_consistency_qc(cfg)
+
+    cross = output_dir / "cross_mantis_v1__mantis_v2"
+    stems = ["consistency_mmd_matrix_TOMM20", "consistency_corr_matrix_TOMM20", "consistency_frechet_matrix_TOMM20"]
+    if pearson_normalization is not None:
+        stems.append("consistency_corr_matrix_TOMM20_mad_pca80")
+    v2 = ["ds_v2a", "ds_v2b", "ds_v2c"]
+    for stem in stems:
+        matrix = pd.read_csv(cross / f"{stem}_mantis_v1__mantis_v2.csv", index_col=0)
+        for i, a in enumerate(v2):
+            for b in v2[i + 1 :]:
+                assert np.isnan(matrix.loc[a, b]) and np.isnan(matrix.loc[b, a]), (stem, a, b)
+            assert np.isfinite(matrix.loc["ds_v1a", a]) and np.isfinite(matrix.loc[a, "ds_v1a"]), (stem, a)
+
+    # The within-group block keeps every pair of its own datasets.
+    within = output_dir / "within_mantis_v2"
+    for stem in stems:
+        matrix = pd.read_csv(within / f"{stem}_mantis_v2.csv", index_col=0)
+        assert np.isfinite(matrix.to_numpy()).all(), stem
+
+    if pearson_normalization is not None:
+        comparison = pd.read_csv(cross / "consistency_corr_comparison_mantis_v1__mantis_v2.csv")
+        raw = pd.read_csv(cross / "consistency_corr_matrix_TOMM20_mantis_v1__mantis_v2.csv", index_col=0)
+        cross_mean = raw.loc["ds_v1a", v2].mean()
+        reported = comparison.set_index("representation").loc["raw", "mean_off_diagonal_pearson"]
+        assert reported == pytest.approx(cross_mean)
+
+
+def test_mmd_matrix_leaves_unmeasured_pairs_missing():
+    """A dataset pair absent from the long-form input is NaN in the matrix, not a 0 MMD."""
+    df = _long_form()
+    df = df[~((df["exp_a"] == "ds_a") & (df["exp_b"] == "ds_b"))]
+    matrix = mmd_matrix_per_marker(df)["TOMM20"]
+    assert np.isnan(matrix.loc["ds_a", "ds_b"]) and np.isnan(matrix.loc["ds_b", "ds_a"])
+    assert matrix.loc["ds_a", "ds_c"] > 0
+    assert np.allclose(np.diag(matrix.to_numpy()), 0.0)
+
+
 def _make_normalization_dataset(
     experiment: str,
     plate_shift: float,

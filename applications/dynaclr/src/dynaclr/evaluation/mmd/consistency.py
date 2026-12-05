@@ -49,9 +49,10 @@ def mmd_matrix_per_marker(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
 
     Averages ``mmd2`` over conditions and temporal bins for each dataset pair,
     then fills a symmetric square matrix indexed by dataset. The diagonal is 0
-    (a dataset compared to itself has no batch effect). Datasets that never
-    appear as ``exp_a``/``exp_b`` for a marker are absent from that marker's
-    matrix.
+    (a dataset compared to itself has no batch effect). A pair with no row in
+    ``df`` (for example a within-group pair filtered out of a cross-group block)
+    stays NaN rather than reading as a perfect match. Datasets that never appear
+    as ``exp_a``/``exp_b`` for a marker are absent from that marker's matrix.
 
     Parameters
     ----------
@@ -63,13 +64,15 @@ def mmd_matrix_per_marker(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     -------
     dict[str, pd.DataFrame]
         Mapping ``marker -> square DataFrame`` whose index and columns are the
-        datasets and whose cells are mean ``mmd2`` (diagonal 0).
+        datasets and whose cells are mean ``mmd2`` (diagonal 0, unmeasured pairs NaN).
     """
     matrices: dict[str, pd.DataFrame] = {}
     for marker, sub in df.groupby("marker"):
         pair_mean = sub.groupby(["exp_a", "exp_b"])["mmd2"].mean()
         datasets = sorted(set(sub["exp_a"]) | set(sub["exp_b"]))
-        matrix = pd.DataFrame(0.0, index=datasets, columns=datasets, dtype=float)
+        initial = np.full((len(datasets), len(datasets)), np.nan)
+        np.fill_diagonal(initial, 0.0)
+        matrix = pd.DataFrame(initial, index=datasets, columns=datasets, dtype=float)
         for (exp_a, exp_b), value in pair_mean.items():
             matrix.loc[exp_a, exp_b] = value
             matrix.loc[exp_b, exp_a] = value
@@ -877,6 +880,29 @@ def _precomputed_correlation_summary(
     return pd.DataFrame(rows)
 
 
+def _mask_within_group_pairs(
+    matrices: dict[str, pd.DataFrame],
+    group_of: dict[str, str] | None,
+) -> dict[str, pd.DataFrame]:
+    """Blank the off-diagonal cells whose two datasets share a split group.
+
+    A cross-group block reports only across-group comparisons. Pairwise metrics
+    computed over the block's full dataset list also fill within-group cells,
+    so those are set to NaN, and a marker left with no across-group cell is
+    dropped. ``group_of=None`` (not a cross-group block) returns ``matrices``.
+    """
+    if group_of is None:
+        return matrices
+    masked: dict[str, pd.DataFrame] = {}
+    for marker, matrix in matrices.items():
+        groups = np.array([group_of[str(name)] for name in matrix.index])
+        if len(set(groups)) < 2:
+            continue
+        within = (groups[:, None] == groups[None, :]) & ~np.eye(len(groups), dtype=bool)
+        masked[marker] = matrix.mask(within)
+    return masked
+
+
 def _write_matrices(
     df: pd.DataFrame | None,
     input_paths: list[str],
@@ -884,6 +910,7 @@ def _write_matrices(
     output_dir: Path,
     suffix: str = "",
     pca_fits: dict[str, MarkerPCAFit] | None = None,
+    group_of: dict[str, str] | None = None,
 ) -> None:
     """Pivot + write the requested (``config.metrics``) matrices for one block.
 
@@ -901,6 +928,9 @@ def _write_matrices(
     suffix : str
         Appended to each filename stem (e.g. ``"_mantis_v2"``) to keep blocks
         from colliding when several are written under one dir.
+    group_of : dict[str, str] or None
+        Dataset -> split group, passed for a cross-group block so that
+        within-group pairs are reported as NaN in every matrix.
     """
     if "mmd" in config.metrics and df is not None:
         df.to_csv(output_dir / f"consistency_mmd_results{suffix}.csv", index=False)
@@ -942,6 +972,8 @@ def _write_matrices(
                 output_dir,
             )
 
+        corr_matrices = _mask_within_group_pairs(corr_matrices, group_of)
+        normalized_matrices = _mask_within_group_pairs(normalized_matrices, group_of)
         for marker, matrix in corr_matrices.items():
             safe = marker.replace(" ", "_").replace("/", "-")
             matrix.to_csv(output_dir / f"consistency_corr_matrix_{safe}{suffix}.csv")
@@ -951,6 +983,7 @@ def _write_matrices(
 
         if pca_fits is not None:
             normalized_matrices, normalization_table = normalized_corr_matrix_per_marker(input_paths, config, pca_fits)
+            normalized_matrices = _mask_within_group_pairs(normalized_matrices, group_of)
             normalization_table.to_csv(
                 output_dir / f"consistency_control_mad_summary{suffix}.csv",
                 index=False,
@@ -1006,7 +1039,8 @@ def _write_matrices(
 
     if "frechet" not in config.metrics:
         return
-    for marker, matrix in frechet_matrix_per_marker(input_paths, config.obs_filter, config.embedding_key).items():
+    frechet_matrices = frechet_matrix_per_marker(input_paths, config.obs_filter, config.embedding_key)
+    for marker, matrix in _mask_within_group_pairs(frechet_matrices, group_of).items():
         safe = marker.replace(" ", "_").replace("/", "-")
         matrix.to_csv(output_dir / f"consistency_frechet_matrix_{safe}{suffix}.csv")
         if config.save_plots:
@@ -1104,6 +1138,7 @@ def _run_split_qc(
                 block_dir,
                 suffix=f"_{safe_a}__{safe_b}",
                 pca_fits=pca_fits,
+                group_of=group_of,
             )
             click.echo(f"  [write] cross '{ga}' x '{gb}' -> {block_dir}")
 
