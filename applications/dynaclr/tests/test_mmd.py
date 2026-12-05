@@ -673,6 +673,28 @@ def test_run_mmd_pooled_columns(tmp_path):
     assert expected.issubset(df.columns), f"Missing: {expected - set(df.columns)}"
 
 
+@pytest.mark.parametrize("embedding_key", ["X_pca", None])
+def test_run_mmd_pooled_refuses_stores_of_different_widths(tmp_path, embedding_key):
+    """Pooled MMD fits one representation over a shared feature space; mixed widths must not be padded or cut."""
+    paths = []
+    for index, (marker, width) in enumerate([("SEC61B", 2), ("TOMM20", 3)]):
+        adata = _make_adata(n_cells=80, n_features=8 if embedding_key else width + 4, markers=[marker], seed=index)
+        adata.obsm["X_pca"] = np.random.default_rng(index).normal(size=(adata.n_obs, width)).astype(np.float32)
+        path = str(tmp_path / f"exp_{marker}.zarr")
+        _save_adata_zarr(adata, path)
+        paths.append(path)
+    cfg = MMDPooledConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        comparisons=_COMP,
+        embedding_key=embedding_key,
+        representation=MMDRepresentationConfig(normalization="none", pca_variance=None),
+        mmd=MMDSettings(n_permutations=10, min_cells=5),
+    )
+    with pytest.raises(ValueError, match="feature width"):
+        run_mmd_pooled(cfg)
+
+
 def test_run_mmd_pooled_condition_aliases(tmp_path):
     """condition_aliases remaps variant condition names to canonical names."""
     rng = np.random.default_rng(99)

@@ -641,6 +641,30 @@ def _combined_record(
     }
 
 
+def _require_shared_feature_space(adatas: list[ad.AnnData], input_paths: list[str], embedding_key: str | None) -> None:
+    """Refuse to pool stores whose embeddings do not share one feature space.
+
+    Pooled mode concatenates every store with an outer join and fits one
+    representation over the result. Stores of different widths would be padded
+    with NaN (``obsm``) or joined on the union of ``var_names`` (``.X``), so the
+    pooled matrix would mix coordinates that mean different things.
+    """
+    if embedding_key is None:
+        reference = adatas[0].var_names
+        widths = {path: adata.n_vars for path, adata in zip(input_paths, adatas)}
+        same_features = all(adata.var_names.equals(reference) for adata in adatas)
+    else:
+        widths = {path: adata.obsm[embedding_key].shape[1] for path, adata in zip(input_paths, adatas)}
+        same_features = len(set(widths.values())) == 1
+    if not same_features:
+        label = embedding_key if embedding_key is not None else "X"
+        raise ValueError(
+            f"Pooled MMD needs one shared feature space, but the stores disagree in {label} feature width "
+            f"or features: {widths}. Pool stores of one embedding (for example encoder X or X_control_mad) "
+            "and let the representation step fit the per-marker PCA."
+        )
+
+
 def run_mmd_pooled(
     config: MMDPooledConfig,
     representation_artifact_dir: Path | None = None,
@@ -668,6 +692,7 @@ def run_mmd_pooled(
     from statsmodels.stats.multitest import multipletests
 
     adatas = [ad.read_zarr(p) for p in config.input_paths]
+    _require_shared_feature_space(adatas, config.input_paths, config.embedding_key)
     combined = ad.concat(adatas, join="outer", label="source_experiment")
     combined.obs_names_make_unique()
 
