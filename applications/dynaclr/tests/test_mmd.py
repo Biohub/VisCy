@@ -519,6 +519,77 @@ def test_run_mmd_combined_keeps_all_marker_stores(tmp_path):
     assert len(result) == 2
 
 
+def _write_marker_pca_store(path, experiment: str, marker: str, width: int, seed: int) -> str:
+    """Per-marker store whose obsm PCA keeps that marker's own width, as the exporter writes it."""
+    rng = np.random.default_rng(seed)
+    n = 30
+    obs = pd.DataFrame({"experiment": [experiment] * n, "marker": [marker] * n, "perturbation": ["uninfected"] * n})
+    adata = ad.AnnData(X=rng.normal(size=(n, 8)).astype(np.float32), obs=obs)
+    adata.obsm["X_pca"] = rng.normal(loc=seed, size=(n, width)).astype(np.float32)
+    _save_adata_zarr(adata, str(path))
+    return str(path)
+
+
+def test_run_mmd_combined_keeps_each_marker_pca_width(tmp_path):
+    """Stores of one experiment with different marker PCA widths are compared marker by marker."""
+    widths = {"SEC61B": 1, "TOMM20": 3}
+    paths: dict[str, list[str]] = {marker: [] for marker in widths}
+    for exp_index, experiment in enumerate(["exp_a", "exp_b"]):
+        for marker_index, (marker, width) in enumerate(widths.items()):
+            store = tmp_path / f"{experiment}_{marker}.zarr"
+            paths[marker].append(
+                _write_marker_pca_store(store, experiment, marker, width, 10 * exp_index + marker_index)
+            )
+
+    def run(input_paths: list[str]) -> pd.DataFrame:
+        return run_mmd_combined(
+            MMDCombinedConfig(
+                input_paths=input_paths,
+                output_dir=str(tmp_path / "out"),
+                embedding_key="X_pca",
+                mmd=MMDSettings(n_permutations=10, min_cells=10),
+            )
+        ).set_index("marker")
+
+    together = run(paths["SEC61B"] + paths["TOMM20"])
+    tomm20_alone = run(paths["TOMM20"])
+    assert together.loc["TOMM20", "mmd2"] == pytest.approx(tomm20_alone.loc["TOMM20", "mmd2"])
+    assert together.loc["TOMM20", "bandwidth"] == pytest.approx(tomm20_alone.loc["TOMM20", "bandwidth"])
+
+
+def test_run_mmd_combined_refuses_mismatched_widths_for_one_marker(tmp_path):
+    """One marker exported with different PCA widths in two experiments cannot be compared."""
+    paths = [
+        _write_marker_pca_store(tmp_path / "exp_a.zarr", "exp_a", "TOMM20", 2, 0),
+        _write_marker_pca_store(tmp_path / "exp_b.zarr", "exp_b", "TOMM20", 3, 1),
+    ]
+    config = MMDCombinedConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        embedding_key="X_pca",
+        mmd=MMDSettings(n_permutations=10, min_cells=10),
+    )
+    with pytest.raises(ValueError, match="feature width"):
+        run_mmd_combined(config)
+
+
+def test_run_mmd_combined_refuses_joining_stores_of_different_widths(tmp_path):
+    """Two stores for one (experiment, marker) are joined only when their widths agree."""
+    paths = [
+        _write_marker_pca_store(tmp_path / "part1.zarr", "exp_a", "TOMM20", 2, 0),
+        _write_marker_pca_store(tmp_path / "part2.zarr", "exp_a", "TOMM20", 3, 1),
+        _write_marker_pca_store(tmp_path / "exp_b.zarr", "exp_b", "TOMM20", 2, 2),
+    ]
+    config = MMDCombinedConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        embedding_key="X_pca",
+        mmd=MMDSettings(n_permutations=10, min_cells=10),
+    )
+    with pytest.raises(ValueError, match="disagree in feature width"):
+        run_mmd_combined(config)
+
+
 def test_compute_mmd_cli_keeps_every_marker_store_output(tmp_path):
     """Per-store jobs sharing one output_dir must not overwrite each other.
 

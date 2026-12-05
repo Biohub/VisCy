@@ -64,35 +64,47 @@ def _prefilter_representation_rows(
     return x[keep.to_numpy()], obs.loc[keep].copy()
 
 
-def _load_adatas_by_experiment(input_paths: list[str]) -> dict[str, ad.AnnData]:
-    """Load and concatenate every store belonging to the same experiment.
+def _load_adatas_by_experiment_marker(input_paths: list[str]) -> dict[tuple[str, str], ad.AnnData]:
+    """Load every store and key its cells by ``(experiment, marker)``.
 
-    Prediction writes one store per experiment and marker. Grouping only by
-    experiment with a dict comprehension would silently retain the final marker.
+    Prediction writes one store per experiment and marker, and the exporter keeps
+    each marker's own PCA width in ``obsm``. Stores of different markers are never
+    concatenated: an inner join would truncate the wider marker's vectors to the
+    narrowest width. Several stores holding the same (experiment, marker) are
+    concatenated only when their embeddings agree in width.
     """
-    grouped: dict[str, list[ad.AnnData]] = {}
+    grouped: dict[tuple[str, str], list[ad.AnnData]] = {}
     for input_path in input_paths:
         adata = ad.read_zarr(input_path)
-        if "experiment" not in adata.obs.columns:
-            raise KeyError(f"obs column 'experiment' not found in {input_path}.")
+        for column in ("experiment", "marker"):
+            if column not in adata.obs.columns:
+                raise KeyError(f"obs column {column!r} not found in {input_path}.")
         experiments = adata.obs["experiment"].dropna().unique()
         if len(experiments) != 1:
             raise ValueError(f"Expected exactly one experiment in {input_path}, found {list(experiments)}.")
-        grouped.setdefault(str(experiments[0]), []).append(adata)
+        markers = adata.obs["marker"].unique()
+        for marker in markers:
+            part = adata if len(markers) == 1 else adata[adata.obs["marker"] == marker].copy()
+            grouped.setdefault((str(experiments[0]), str(marker)), []).append(part)
 
-    return {
-        experiment: (parts[0] if len(parts) == 1 else ad.concat(parts, join="inner", merge="same", index_unique="-"))
-        for experiment, parts in grouped.items()
-    }
+    loaded: dict[tuple[str, str], ad.AnnData] = {}
+    for key, parts in grouped.items():
+        if len(parts) == 1:
+            loaded[key] = parts[0]
+            continue
+        widths = {
+            name: {part.n_vars if name == "X" else part.obsm[name].shape[1] for part in parts}
+            for name in ["X", *set.intersection(*(set(part.obsm) for part in parts))]
+        }
+        mismatched = {name: sorted(w) for name, w in widths.items() if len(w) != 1}
+        if mismatched:
+            raise ValueError(f"Stores for {key} disagree in feature width: {mismatched}.")
+        loaded[key] = ad.concat(parts, join="inner", merge="same", index_unique="-")
+    return loaded
 
 
 def _experiment_marker_pairs(input_paths: list[str]) -> set[tuple[str, str]]:
-    pairs = set()
-    for experiment, adata in _load_adatas_by_experiment(input_paths).items():
-        if "marker" not in adata.obs:
-            raise KeyError(f"obs column 'marker' not found for {experiment}.")
-        pairs.update((experiment, str(marker)) for marker in adata.obs["marker"].unique())
-    return pairs
+    return set(_load_adatas_by_experiment_marker(input_paths))
 
 
 def _run_one_comparison(
@@ -484,11 +496,11 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
     """
     from itertools import combinations
 
-    adatas = _load_adatas_by_experiment(config.input_paths)
+    adatas = _load_adatas_by_experiment_marker(config.input_paths)
 
     if config.obs_filter:
         filtered = {}
-        for exp_name, adata in adatas.items():
+        for (exp_name, marker), adata in adatas.items():
             mask = pd.Series([True] * len(adata), index=adata.obs.index)
             for col, val in config.obs_filter.items():
                 if col not in adata.obs.columns:
@@ -496,13 +508,13 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
                         f"obs_filter column '{col}' not found in {exp_name}. Available: {list(adata.obs.columns)}"
                     )
                 mask &= adata.obs[col] == val
-            filtered[exp_name] = adata[mask].copy()
+            if mask.any():
+                filtered[(exp_name, marker)] = adata[mask].copy()
         adatas = filtered
 
     marker_to_exps: dict[str, list[str]] = {}
-    for exp_name, adata in adatas.items():
-        for marker in adata.obs["marker"].unique():
-            marker_to_exps.setdefault(marker, []).append(exp_name)
+    for exp_name, marker in adatas:
+        marker_to_exps.setdefault(marker, []).append(exp_name)
 
     emb_key_label = config.embedding_key if config.embedding_key is not None else "X"
     records: list[dict] = []
@@ -511,10 +523,15 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
         if len(exp_names) < 2:
             continue
         for exp_a, exp_b in combinations(exp_names, 2):
-            adata_a = adatas[exp_a][adatas[exp_a].obs["marker"] == marker]
-            adata_b = adatas[exp_b][adatas[exp_b].obs["marker"] == marker]
+            adata_a = adatas[(exp_a, marker)]
+            adata_b = adatas[(exp_b, marker)]
             emb_a_full = _extract_embeddings(adata_a, config.embedding_key).astype(np.float32)
             emb_b_full = _extract_embeddings(adata_b, config.embedding_key).astype(np.float32)
+            if emb_a_full.shape[1] != emb_b_full.shape[1]:
+                raise ValueError(
+                    f"Marker {marker!r} has feature width {emb_a_full.shape[1]} in {exp_a} but "
+                    f"{emb_b_full.shape[1]} in {exp_b}; embeddings of different widths cannot be compared."
+                )
             obs_a = adata_a.obs
             obs_b = adata_b.obs
 
