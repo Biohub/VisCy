@@ -1,5 +1,6 @@
 """Behavior tests for cell attribution and scientifically safe checkpointing."""
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,10 +23,18 @@ from dynaclr.phenotyping.algorithms import (
     verify_phase_alignment,
 )
 from dynaclr.phenotyping.annotations import compare_annotations, read_annotations
-from dynaclr.phenotyping.config import Annotation, Channel, Config, Selection, channels_for_fov, load_config
+from dynaclr.phenotyping.config import (
+    Annotation,
+    Channel,
+    Config,
+    Selection,
+    archived_config,
+    channels_for_fov,
+    load_config,
+)
 from dynaclr.phenotyping.io import ensure_labels, read_position, validate_alignment
 from dynaclr.phenotyping.measurements import cell_centers, measure_cells, observation_measurements
-from dynaclr.phenotyping.pipeline import main, run_pipeline, select_frames
+from dynaclr.phenotyping.pipeline import main, run_pipeline, select_frames, summarize
 
 
 def track_rows(t=2):
@@ -400,6 +409,25 @@ def test_staged_pipeline_completion_resume_skip_status_and_provenance(dataset):
             resume=True,
             segmenter_factory=FakeSegmenter,
         )
+
+
+def test_summary_cohort_comes_from_archived_config(dataset):
+    config, _, _ = dataset
+    first = run_pipeline(replace(config, selection=Selection(times=(1,))), segmenter_factory=FakeSegmenter)
+    assert not first["full_dataset_complete"] and first["expected_dataset_frames"] == 4
+    # Excluding the only FOV after the run must not shrink the expected cohort to nothing.
+    report = summarize(replace(config, exclude_fovs=("A/1/0000",)))
+    assert not report["full_dataset_complete"]
+    assert report["expected_dataset_frames"] == 4
+    rich = replace(
+        config,
+        fluorescence=(Channel("GFP", "TOMM20", wells=("A/1",)),),
+        annotations=(Annotation("a.zarr", "test"),),
+        exclude_fovs=("B/1/0000",),
+        candidate_thresholds={"TOMM20": (0.5,)},
+    )
+    archived = json.loads(json.dumps(rich.scientific_dict()))
+    assert archived_config(archived, rich.output) == replace(rich, selection=Selection(), max_overlays=24)
 
 
 def test_dry_run_no_output_or_model_init(dataset, tmp_path):

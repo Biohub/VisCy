@@ -186,6 +186,23 @@ def load_config(path: str | Path, dataset: str | None = None, output: str | Path
     return config
 
 
+def archived_config(scientific: dict[str, Any], output: str) -> Config:
+    """Rebuild the settings an attempt archived in its manifest.
+
+    ``scientific`` is :meth:`Config.scientific_dict` after a JSON round trip,
+    so tuples arrive as lists and nested settings as mappings.
+    """
+    raw = dict(scientific)
+    raw["fluorescence"] = tuple(Channel(**dict(ch, wells=tuple(ch["wells"]))) for ch in raw["fluorescence"])
+    segmentation = dict(raw["segmentation"])
+    segmentation["normalize_percentiles"] = tuple(segmentation["normalize_percentiles"])
+    raw["segmentation"] = Segmentation(**segmentation)
+    raw["annotations"] = tuple(Annotation(**annotation) for annotation in raw["annotations"])
+    raw["exclude_fovs"] = tuple(raw["exclude_fovs"])
+    raw["candidate_thresholds"] = {key: tuple(values) for key, values in raw["candidate_thresholds"].items()}
+    return Config(**raw, output=output)
+
+
 def channels_for_fov(config: Config, fov: str) -> tuple[Channel, ...]:
     """Resolve fluorescence markers using exact well selectors for a FOV."""
     well = "/".join(normalize_fov(fov).split("/")[:2])

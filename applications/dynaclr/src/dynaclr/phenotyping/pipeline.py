@@ -30,7 +30,14 @@ from dynaclr.phenotyping.algorithms import (
     verify_phase_alignment,
 )
 from dynaclr.phenotyping.annotations import candidate_agreement, compare_annotations, read_annotations
-from dynaclr.phenotyping.config import Config, Selection, channels_for_fov, load_config, normalize_fov
+from dynaclr.phenotyping.config import (
+    Config,
+    Selection,
+    archived_config,
+    channels_for_fov,
+    load_config,
+    normalize_fov,
+)
 from dynaclr.phenotyping.io import (
     assert_compute_node,
     atomic_json,
@@ -392,6 +399,9 @@ def summarize(config: Config) -> dict:
     manifest = json.loads((output / "manifest.json").read_text())
     if code_identity()["source_sha256"] != manifest["scientific"]["source_sha256"]:
         raise RuntimeError("Summary code differs from archived source; use the snapshot or a new attempt")
+    # The attempt's cohort (source, exclusions, tracks, channels) is fixed by the
+    # settings it ran with, not by whatever the config file says now.
+    config = archived_config(manifest["scientific"]["config"], config.output)
     with lock(output / "locks" / "summary.lock"):
         groups = {name: [] for name in ("cells", "intensity", "membership", "observations")}
         status_rows = []
