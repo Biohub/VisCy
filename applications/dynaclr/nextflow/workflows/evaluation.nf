@@ -19,7 +19,7 @@ workflow EVALUATION {
     // -----------------------------------------------------------------------
     // Step 1: Generate per-step YAML configs → JSON manifest
     // -----------------------------------------------------------------------
-    PREPARE_CONFIGS(eval_config, workspace_dir)
+    PREPARE_CONFIGS(eval_config, '', workspace_dir)
 
     manifest_ch = PREPARE_CONFIGS.out.manifest
         .map { f -> new groovy.json.JsonSlurper().parse(f) }

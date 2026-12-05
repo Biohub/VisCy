@@ -12,6 +12,7 @@ Plus the ``output_dir`` derivation used by ``prepare_configs`` in the matrix
 dir) is where labels/classifiers land per model.
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ from dynaclr.evaluation.evaluate import (
     _embeddings_dir,
     _generate_witness_gmm_yaml,
     _resolve_lc_annotations,
+    prepare_configs,
 )
 from dynaclr.evaluation.evaluate_config import EvaluationConfig
 
@@ -173,3 +175,60 @@ def test_lc_without_annotations_or_witness_rejected():
             steps=["linear_classifiers"],
             linear_classifiers={"tasks": [{"task": "infection_state"}]},
         )
+
+
+def _write_eval_config(tmp_path: Path, steps: list[str], **extra) -> Path:
+    training = tmp_path / "training.yml"
+    training.write_text(yaml.safe_dump({"data": {"init_args": {"cell_index_path": "/idx.parquet"}}}))
+    cfg = {"training_config": str(training), "output_dir": str(tmp_path / "static_out"), "steps": steps, **extra}
+    path = tmp_path / "eval.yml"
+    path.write_text(yaml.safe_dump(cfg))
+    return path
+
+
+_LC_STEP = {
+    "linear_classifiers": {
+        "annotations": [{"experiment": "ds_a", "path": "/hand/labels.csv"}],
+        "tasks": [{"task": "infection_state"}],
+    }
+}
+
+
+def test_prepare_configs_lc_reads_the_glob_directory(tmp_path, capsys):
+    """A single-directory glob routes LC to the selected stores and output_dir to the {ckpt} tree."""
+    ckpt = tmp_path / "ds_a" / "2-phenotyping" / "predictions" / "DynaCLR" / "run" / "ckpt"
+    for marker in ("SEC61B", "TOMM20"):
+        (ckpt / "embeddings" / f"{marker}.zarr").mkdir(parents=True)
+    config = _write_eval_config(tmp_path, ["linear_classifiers"], **_LC_STEP)
+
+    prepare_configs(config, embeddings_glob=f"{ckpt}/embeddings/*.zarr")
+
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["output_dir"] == str(ckpt)
+    lc = yaml.safe_load(Path(manifest["linear_classifiers"]).read_text())
+    assert lc["embeddings_path"] == str(ckpt / "embeddings")
+
+
+def test_prepare_configs_multi_dataset_glob_keeps_yaml_output_dir(tmp_path, capsys):
+    """A glob spanning datasets has no single {ckpt} tree, so outputs stay at the YAML output_dir."""
+    root = tmp_path / "datasets"
+    config = _write_eval_config(tmp_path, ["reduce_dimensionality"])
+
+    prepare_configs(config, embeddings_glob=f"{root}/*/2-phenotyping/predictions/DynaCLR/run/ckpt/embeddings/*.zarr")
+
+    manifest = json.loads(capsys.readouterr().out)
+    assert manifest["output_dir"] == str(tmp_path / "static_out")
+    assert not root.exists()
+
+
+def test_prepare_configs_multi_dataset_glob_rejects_lc(tmp_path):
+    """LC reads one embeddings directory; a glob spanning datasets must fail at config time."""
+    root = tmp_path / "datasets"
+    config = _write_eval_config(tmp_path, ["linear_classifiers"], **_LC_STEP)
+
+    with pytest.raises(ValueError, match="spans several directories"):
+        prepare_configs(
+            config,
+            embeddings_glob=f"{root}/{{ds_a,ds_b}}/2-phenotyping/predictions/DynaCLR/run/ckpt/embeddings/*.zarr",
+        )
+    assert not root.exists()

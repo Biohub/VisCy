@@ -19,9 +19,11 @@ workflow EVAL_FROM_EMBEDDINGS {
     // -----------------------------------------------------------------------
     // Step 1: Generate per-step YAML configs → JSON manifest.
     // Only the per-step configs are consumed here; the manifest's
-    // embeddings_dir is not used to source zarrs — the glob does that.
+    // embeddings_dir is not used to source zarrs — the glob does that. The
+    // glob is passed through so witness-GMM / linear-classifier configs read
+    // the selected stores and outputs land in the glob's {ckpt} tree.
     // -----------------------------------------------------------------------
-    PREPARE_CONFIGS(eval_config, workspace_dir)
+    PREPARE_CONFIGS(eval_config, embeddings_glob, workspace_dir)
 
     manifest_ch = PREPARE_CONFIGS.out.manifest
         .map { f -> new groovy.json.JsonSlurper().parse(f) }
