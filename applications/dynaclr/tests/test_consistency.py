@@ -6,6 +6,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import scipy.linalg
 
 from dynaclr.evaluation.mmd.config import EmbeddingConsistencyConfig, MMDSettings
 from dynaclr.evaluation.mmd.consistency import (
@@ -391,6 +392,44 @@ def test_frechet_distance_uses_both_moments():
     assert _frechet_distance(mu0, cov0, mu1, cov_wide) == pytest.approx(
         _frechet_distance(mu1, cov_wide, mu0, cov0), abs=1e-6
     )
+
+
+def _reference_frechet(mu_a, cov_a, mu_b, cov_b) -> float:
+    """FD from Tr((cov_a cov_b)^1/2) via scipy's general matrix square root."""
+    covmean = scipy.linalg.sqrtm(cov_a @ cov_b)
+    fd2 = np.sum((mu_a - mu_b) ** 2) + np.trace(cov_a + cov_b) - 2.0 * np.trace(covmean).real
+    return float(np.sqrt(max(fd2, 0.0)))
+
+
+def test_frechet_distance_matches_reference_for_noncommuting_covariances():
+    """cov_a cov_b is not symmetric when the covariances do not commute; FD must still match the reference."""
+    rng = np.random.default_rng(0)
+    d = 6
+    mu_a, mu_b = rng.normal(size=d), rng.normal(size=d)
+    factor_a, factor_b = rng.normal(size=(d, d)), rng.normal(size=(d, d))
+    cov_a = factor_a @ factor_a.T + 0.1 * np.eye(d)
+    cov_b = factor_b @ factor_b.T + 0.1 * np.eye(d)
+    assert not np.allclose(cov_a @ cov_b, cov_b @ cov_a)
+    assert _frechet_distance(mu_a, cov_a, mu_b, cov_b) == pytest.approx(
+        _reference_frechet(mu_a, cov_a, mu_b, cov_b), rel=1e-6
+    )
+    # Zero mean difference isolates the covariance term.
+    assert _frechet_distance(mu_a, cov_a, mu_a, cov_b) == pytest.approx(
+        _reference_frechet(mu_a, cov_a, mu_a, cov_b), rel=1e-6
+    )
+
+
+def test_frechet_distance_matches_reference_for_rank_deficient_covariances():
+    """Fewer control cells than dimensions gives singular covariances; FD still matches the spectrum of cov_a cov_b."""
+    rng = np.random.default_rng(1)
+    d = 8
+    cells_a, cells_b = rng.normal(size=(4, d)), rng.normal(size=(5, d))
+    mu_a, cov_a = cells_a.mean(axis=0), np.cov(cells_a, rowvar=False)
+    mu_b, cov_b = cells_b.mean(axis=0), np.cov(cells_b, rowvar=False)
+    # The eigenvalues of cov_a cov_b are real and non-negative for PSD factors.
+    trace_sqrt = np.sqrt(np.clip(np.linalg.eigvals(cov_a @ cov_b).real, 0.0, None)).sum()
+    fd2 = np.sum((mu_a - mu_b) ** 2) + np.trace(cov_a + cov_b) - 2.0 * trace_sqrt
+    assert _frechet_distance(mu_a, cov_a, mu_b, cov_b) == pytest.approx(np.sqrt(fd2), rel=1e-6)
 
 
 def _write_scoped_datasets(datasets_root, model_family, run, ckpt) -> None:

@@ -314,10 +314,12 @@ def _frechet_distance(mu_a: np.ndarray, cov_a: np.ndarray, mu_b: np.ndarray, cov
     """Fréchet (2-Wasserstein between Gaussians) distance between two moment sets.
 
     ``FD² = ||mu_a - mu_b||² + Tr(cov_a + cov_b - 2 (cov_a cov_b)^½)`` — the same
-    statistic as FID, and exactly the mean + covariance shift a batch correction targets. The
-    matrix square root of the (symmetric PSD) product ``cov_a cov_b`` is taken via
-    an eigendecomposition of the symmetrized product with negatives clipped to 0
-    (numerical guard), avoiding a scipy ``sqrtm`` dependency.
+    statistic as FID, and exactly the mean + covariance shift a batch correction targets.
+    ``cov_a cov_b`` is not symmetric when the covariances do not commute, so its
+    trace square root is computed as ``Tr((cov_a^½ cov_b cov_a^½)^½)``: the inner
+    matrix is symmetric PSD and has the same eigenvalues as ``cov_a cov_b``. Both
+    square roots use symmetric eigendecompositions with negative eigenvalues
+    clipped to 0 (numerical guard), avoiding a scipy ``sqrtm`` dependency.
 
     Parameters
     ----------
@@ -332,8 +334,10 @@ def _frechet_distance(mu_a: np.ndarray, cov_a: np.ndarray, mu_b: np.ndarray, cov
         The (non-negative) Fréchet distance ``FD`` (square root of ``FD²``).
     """
     diff = mu_a - mu_b
-    prod = cov_a @ cov_b
-    eigvals = np.linalg.eigvalsh((prod + prod.T) / 2.0)
+    eigvals_a, eigvecs_a = np.linalg.eigh(cov_a)
+    sqrt_a = (eigvecs_a * np.sqrt(np.clip(eigvals_a, 0.0, None))) @ eigvecs_a.T
+    inner = sqrt_a @ cov_b @ sqrt_a
+    eigvals = np.linalg.eigvalsh((inner + inner.T) / 2.0)
     covmean_trace = float(np.sqrt(np.clip(eigvals, 0.0, None)).sum())
     fd2 = float(diff @ diff) + float(np.trace(cov_a + cov_b)) - 2.0 * covmean_trace
     return float(np.sqrt(max(fd2, 0.0)))
