@@ -162,6 +162,14 @@ Run the suite in parallel with `pytest -n <cores>` (pytest-xdist, in the `test` 
 - Never use `git add -A` or `git add .`. Always stage specific files by name.
 - Always pull before pushing. If push is rejected, pull and retry — never force-push.
 
+### Public Text
+
+This repository is public. Commits, code, comments, docs, PR and issue bodies and review replies must not name or describe internal projects, private repositories, internal organizations or their access controls, internal planning documents, or unreleased resources and their release plans.
+
+- Describe the change on its own terms. When it serves an internal effort, state what it does, not whom it is for.
+- Do not illustrate this rule with examples taken from internal work, here or anywhere else.
+- Check before posting: GitHub keeps the edit history of PR bodies and comments, so a later edit does not remove the text.
+
 ### Code Style
 
 - Use a subagent to run tests and complex bash commands, especially those expected to return complex output.

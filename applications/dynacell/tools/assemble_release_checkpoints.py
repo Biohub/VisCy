@@ -24,7 +24,7 @@ Public layout
 ::
 
     <dest>/models/
-        checkpoints.csv                                   # manifest (written on --execute)
+        checkpoints.csv                                   # public manifest (written on --execute)
         {ipsc,a549,joint}/{nucleus,membrane,er,mito}/{model_slug}/
             epoch=NNN-step=MMMM.ckpt                       # original filename preserved
             config.yaml                                    # fit config (architecture)
@@ -46,7 +46,12 @@ Usage
 ::
 
     python assemble_release_checkpoints.py                 # dry run (default)
-    python assemble_release_checkpoints.py --execute       # copy + write manifest
+    python assemble_release_checkpoints.py --execute --provenance PATH
+                                                           # copy + write manifest
+
+``checkpoints.csv`` is published, so it carries only release columns. The source
+checkpoint, source config and release path of every row go to the ``--provenance``
+CSV, which must live outside ``--dest``.
 """
 
 from __future__ import annotations
@@ -316,8 +321,32 @@ def report(plan: list[dict], dest_models: Path, execute: bool) -> None:
             print(f"  {p['train_pub']}/{p['organelle']}/{p['model_slug']}")
 
 
-def write_manifest(plan: list[dict], path: Path | None) -> None:
-    """Write the full manifest CSV (all cells, all statuses).
+PUBLIC_COLUMNS = ("train_set", "organelle", "model", "arch", "provenance", "status", "pub_filename", "size_gb")
+PROVENANCE_COLUMNS = ("train_set", "organelle", "model", "pub_filename", "dst_path", "src_ckpt", "config_src")
+
+
+def _row(p: dict) -> dict[str, object]:
+    """Map a plan row to every manifest column."""
+    return {
+        "train_set": p["train_pub"],
+        "organelle": p["organelle"],
+        "model": p["model_slug"],
+        "arch": p["arch"],
+        "provenance": p["provenance"],
+        "status": p["status"],
+        "pub_filename": p["pub_name"],
+        "size_gb": p["size_gb"],
+        "dst_path": p["dst_ckpt"],
+        "src_ckpt": p["copy_src"],
+        "config_src": p["config_src"],
+    }
+
+
+def write_manifest(plan: list[dict], path: Path | None, columns: tuple[str, ...] = PUBLIC_COLUMNS) -> None:
+    """Write a manifest CSV (all cells, all statuses) with the given columns.
+
+    The default columns are the public ones; pass ``PROVENANCE_COLUMNS`` for the
+    internal file that records where each published checkpoint came from.
 
     Parameters
     ----------
@@ -335,38 +364,10 @@ def write_manifest(plan: list[dict], path: Path | None) -> None:
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             fh = stack.enter_context(open(path, "w", newline=""))
-        w = csv.writer(fh)
-        w.writerow(
-            [
-                "train_set",
-                "organelle",
-                "model",
-                "arch",
-                "provenance",
-                "status",
-                "pub_filename",
-                "size_gb",
-                "dst_path",
-                "src_ckpt",
-                "config_src",
-            ]
-        )
+        w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore")
+        w.writeheader()
         for p in plan:
-            w.writerow(
-                [
-                    p["train_pub"],
-                    p["organelle"],
-                    p["model_slug"],
-                    p["arch"],
-                    p["provenance"],
-                    p["status"],
-                    p["pub_name"],
-                    p["size_gb"],
-                    p["dst_ckpt"],
-                    p["copy_src"],
-                    p["config_src"],
-                ]
-            )
+            w.writerow(_row(p))
 
 
 def do_copy(plan: list[dict]) -> None:
@@ -394,6 +395,13 @@ def main() -> None:
         help="manifest CSV path (default: <dest>/models/checkpoints.csv on execute; stdout-adjacent temp on dry run)",
     )
     ap.add_argument(
+        "--provenance",
+        type=Path,
+        default=None,
+        help="internal CSV with each row's source checkpoint, source config and release path; "
+        "required with --execute, must be outside --dest",
+    )
+    ap.add_argument(
         "--models",
         default=",".join(PAPER_MODELS),
         help=f"comma-separated model slugs to publish (default: paper set {','.join(PAPER_MODELS)})",
@@ -404,6 +412,11 @@ def main() -> None:
     unknown = selected - set(MODEL_ORDER)
     if unknown:
         ap.error(f"unknown model slug(s): {sorted(unknown)}; choose from {list(MODEL_ORDER)}")
+
+    if args.execute and args.provenance is None:
+        ap.error("--execute requires --provenance PATH (outside --dest)")
+    if args.provenance is not None and args.provenance.resolve().is_relative_to(args.dest.resolve()):
+        ap.error(f"--provenance must be outside the published --dest {args.dest}")
 
     dest_models = args.dest / "models"
     plan = resolve(collect_cells(selected), dest_models)
@@ -424,11 +437,14 @@ def main() -> None:
         print("\nEXECUTING copies...")
         do_copy(plan)
         write_manifest(plan, manifest)
-        print(f"\nmanifest: {manifest}\ndone.")
+        write_manifest(plan, args.provenance, PROVENANCE_COLUMNS)
+        print(f"\nmanifest: {manifest}\nprovenance: {args.provenance}\ndone.")
     else:
         if manifest is None:
             print("\n(dry run) manifest preview follows; pass --manifest PATH to write it instead.\n")
         write_manifest(plan, manifest)
+        if args.provenance is not None:
+            write_manifest(plan, args.provenance, PROVENANCE_COLUMNS)
         dest_note = "stdout" if manifest is None else str(manifest)
         print(f"\n(dry run) manifest preview: {dest_note}\nre-run with --execute to copy.")
 

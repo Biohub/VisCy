@@ -57,6 +57,14 @@ def temporal_hcs_dataset(tmp_path_factory: TempPathFactory) -> Path:
     return dataset_path
 
 
+@fixture
+def focus2d_hcs_dataset(tmp_path: Path) -> Path:
+    """Provides a 2D (Z=1) temporal HCS OME-Zarr dataset with one Phase channel."""
+    dataset_path = tmp_path / "focus2d.zarr"
+    _build_temporal_hcs(dataset_path, ["Phase"], 3, (1, 32, 32), np.float32)
+    return dataset_path
+
+
 MULTI_WELL_CHANNELS = ["Phase", "Fluorescence_405"]
 
 
