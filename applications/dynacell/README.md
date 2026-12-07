@@ -9,6 +9,30 @@ of cell-state dynamics.
 - 🤗 **Demo:** [Interactive virtual-staining Space on Hugging Face](https://huggingface.co/spaces/biohub/dynacell)
 - 📓 **Notebook:** [Get to know the DynaCell dataset](examples/notebooks/get-to-know-dynacell-dataset.ipynb)
 
+## Agent skills
+
+| Installed skill | Terminal command | Task | Assumptions |
+| --- | --- | --- | --- |
+| [`$dynacell-embed`](skills/dynacell-embed/SKILL.md) | `dynacell embed` | Extract raw cell embeddings | Calibrated HCS OME-Zarr, coordinates or supported nuclear labels, and readable weights. The default paper recipe needs focus and normalization metadata. |
+| [`$dynacell-phenotype`](skills/dynacell-phenotype/SKILL.md) | `dynacell phenotype` | Compare populations with matched controls | Raw vectors share one feature space. The default needs variable matched controls at each analyzed timepoint. |
+| [`$dynacell-stain`](skills/dynacell-stain/SKILL.md) | `dynacell predict` | Predict fluorescence from phase images | Reconstructed quantitative phase, model-specific Z depth, normalization statistics, and a compatible NVIDIA GPU. |
+| [`$dynacell-stain-eval`](skills/dynacell-stain-eval/SKILL.md) | `dynacell evaluate` | Compare predicted and measured fluorescence | Predicted and held-out fluorescence volumes match by position, timepoint, and target channel. |
+| [`$dynacell-stain-train`](skills/dynacell-stain-train/SKILL.md) | `dynacell fit` | Train or fine-tune a staining model | Paired phase and fluorescence images, separate training and validation positions, and sufficient GPU memory. |
+
+**Run a demo.** Start with the [staining input guide](skills/dynacell-stain/references/inputs.md#public-dynacell-data) for the public test archive.
+Follow the [staining setup](skills/dynacell-stain/references/setup.md) and [checkpoint inventory](skills/dynacell-stain/references/checkpoints.md).
+Test one position first. Use its measured fluorescence for [staining evaluation](skills/dynacell-stain-eval/SKILL.md).
+
+For embedding and phenotype analysis, follow the [commands and configuration templates](../dynaclr/examples/organelle_dynamics/README.md).
+The Infectomics release prefix for embedding and phenotype demo data is `s3://bh-infectomics/v1/`.
+List available datasets with `aws s3 ls --no-sign-request s3://bh-infectomics/v1/`.
+An image store requires matching cell inputs and experimental metadata for embedding.
+You can also start phenotype directly with raw AnnData Zarr and matched control metadata.
+The templates require local paths, control assignments, and experimental times.
+A successful full phenotype comparison produces PCA, UMAP, population MMD², and witness plots in PNG and PDF.
+
+
+
 Virtual staining predicts fluorescence-like images of cell structures from
 label-free microscopy (brightfield, phase contrast), enabling live-cell
 profiling without the phototoxicity and photobleaching of direct fluorescent
@@ -208,6 +232,11 @@ a bare invocation writes **and** submits.
 
 ## Subcommands
 
+- `embed`, `phenotype`, `normalize`, `plot` — extract cell embeddings and compare
+  populations using controls; `normalize` writes control-normalized embeddings and
+  `plot` writes the PCA and UMAP plots without the MMD analysis.
+  See the [profiling start page](../dynaclr/examples/organelle_dynamics/README.md) for configuration and data preparation.
+  Install these commands' dependencies with the `profiler` extra.
 - `fit`, `validate`, `predict` — supported for all architectures. For UNetViT3D
   and CELL-Diff, `yx_patch_size` and `z_window_size` in the data config must
   match the model's `input_spatial_size`.
@@ -255,3 +284,5 @@ please cite
 - Up: [VisCy monorepo](../../README.md)
 - Subdirectories: [configs/](configs/README.md) · [src/](src/README.md) · [tools/](tools/README.md) ·
   [tests/](tests/README.md) · [examples/](examples/README.md)
+- Guides: [2D virtual staining tutorial](docs/2d-virtual-staining-tutorial.md) (new source channel → train → predict and score on the lite test split)
+- Guides: [3D virtual staining tutorial](docs/3d-virtual-staining-tutorial.md) (public AWS data → 3D fit on one or four GPUs → profile → predict and score on the iPSC test set)

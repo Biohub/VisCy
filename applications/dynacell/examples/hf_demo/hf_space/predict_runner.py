@@ -13,7 +13,7 @@ import spaces
 import zarr
 from huggingface_hub import hf_hub_download
 
-CHECKPOINT_REPO = "biohub/dynacell-checkpoints"
+CHECKPOINT_REPO = "biohub/DynaCell"
 TEMPLATE_DIR = Path(__file__).parent / "config_templates"
 
 # (model, organelle) → filename in the HF checkpoint repo

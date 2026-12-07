@@ -40,7 +40,7 @@ Copied verbatim
     make the arms differ in normalization as well as in temporal coverage.
 Re-keyed
     ``normalization.<channel>.timepoint_statistics`` is a ``{t_index: stats}`` map
-    that ``SlidingWindowDataset._resolve_timepoint_norm_meta`` indexes with the
+    that ``viscy_data._utils._resolve_timepoint_norm_meta`` indexes with the
     **new** ``t``. Copied verbatim it would silently point frame 0 of a ``spread``
     store at the parent's frame-0 stats. It is re-keyed to the new indices.
     ``focus_slice.<channel>.per_timepoint`` is the same kind of ``{t_index: z}``

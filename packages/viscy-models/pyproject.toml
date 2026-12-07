@@ -35,15 +35,15 @@ dependencies = [
   "numpy>=2.4.1",
   "pytorch-metric-learning",
   "timm>=1.0.15",
-  "torch>=2.10",
+  "torch>=2.13",
   "transformers>=4.40",
 ]
 
 optional-dependencies.celldiff = [ "diffusers", "scipy", "torchdiffeq" ]
 
-urls.Homepage = "https://github.com/mehta-lab/VisCy"
-urls.Issues = "https://github.com/mehta-lab/VisCy/issues"
-urls.Repository = "https://github.com/mehta-lab/VisCy"
+urls.Homepage = "https://github.com/Biohub/VisCy"
+urls.Issues = "https://github.com/Biohub/VisCy/issues"
+urls.Repository = "https://github.com/Biohub/VisCy"
 
 [dependency-groups]
 dev = [ { include-group = "test" } ]

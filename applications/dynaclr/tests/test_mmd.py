@@ -6,10 +6,36 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
+from click.testing import CliRunner
 
-from dynaclr.evaluation.mmd.compute_mmd import run_mmd_analysis, run_mmd_pooled
-from dynaclr.evaluation.mmd.config import ComparisonSpec, MMDEvalConfig, MMDPooledConfig, MMDSettings
-from viscy_utils.evaluation.mmd import compute_mmd_unbiased, median_heuristic, mmd_permutation_test
+from dynaclr.evaluation.mmd.compute_mmd import (
+    main as compute_mmd_main,
+)
+from dynaclr.evaluation.mmd.compute_mmd import (
+    plot_mmd_heatmap_cmd,
+    run_mmd_analysis,
+    run_mmd_combined,
+    run_mmd_pooled,
+)
+from dynaclr.evaluation.mmd.config import (
+    ComparisonSpec,
+    MMDCombinedConfig,
+    MMDEvalConfig,
+    MMDPooledConfig,
+    MMDRepresentationConfig,
+    MMDSettings,
+)
+from dynaclr.evaluation.mmd.representation import (
+    fit_pca_for_explained_variance,
+    prepare_mmd_representation,
+)
+from viscy_utils.evaluation.mmd import (
+    compute_mmd_unbiased,
+    median_heuristic,
+    mmd_permutation_test,
+    witness_function,
+)
 from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
 
 # ---------------------------------------------------------------------------
@@ -131,6 +157,41 @@ def test_compute_mmd_unbiased_symmetric():
     Y = rng.normal(1, 1, (100, 8))
     bw = median_heuristic(X, Y)
     assert abs(compute_mmd_unbiased(X, Y, bw) - compute_mmd_unbiased(Y, X, bw)) < 1e-10
+
+
+def test_witness_function_separates_distributions():
+    """Witness scores are positive for X-like points and negative for Y-like points."""
+    rng = np.random.default_rng(6)
+    X = rng.normal(0.0, 1.0, (200, 8))
+    Y = rng.normal(5.0, 1.0, (200, 8))
+    query = np.vstack([X, Y])
+    scores = witness_function(query, X, Y)
+    assert scores.shape == (len(query),)
+    assert scores[: len(X)].mean() > 0 > scores[len(X) :].mean()
+
+
+def test_witness_function_antisymmetric():
+    """Swapping X and Y negates the witness scores."""
+    rng = np.random.default_rng(7)
+    X = rng.normal(0.0, 1.0, (100, 8))
+    Y = rng.normal(3.0, 1.0, (100, 8))
+    query = rng.normal(1.5, 1.0, (50, 8))
+    bw = median_heuristic(X, Y)
+    w_xy = witness_function(query, X, Y, bandwidth=bw)
+    w_yx = witness_function(query, Y, X, bandwidth=bw)
+    assert np.allclose(w_xy, -w_yx, atol=1e-6)
+
+
+def test_witness_function_chunking_invariant():
+    """Chunk size does not change the result."""
+    rng = np.random.default_rng(8)
+    X = rng.normal(0.0, 1.0, (120, 8))
+    Y = rng.normal(2.0, 1.0, (120, 8))
+    query = rng.normal(1.0, 1.0, (77, 8))
+    bw = median_heuristic(X, Y)
+    small = witness_function(query, X, Y, bandwidth=bw, chunk_size=10)
+    large = witness_function(query, X, Y, bandwidth=bw, chunk_size=1000)
+    assert np.allclose(small, large, atol=1e-6)
 
 
 # ---------------------------------------------------------------------------
@@ -428,6 +489,159 @@ def _save_adata_zarr(adata: ad.AnnData, path: str) -> None:
     write_anndata_zarr(adata, path)
 
 
+def test_run_mmd_combined_keeps_all_marker_stores(tmp_path):
+    """Separate marker stores for one experiment must not overwrite each other."""
+    paths = []
+    for exp_index, experiment in enumerate(["exp_a", "exp_b"]):
+        for marker_index, marker in enumerate(["SEC61B", "TOMM20"]):
+            rng = np.random.default_rng(exp_index * 10 + marker_index)
+            obs = pd.DataFrame(
+                {
+                    "experiment": [experiment] * 30,
+                    "marker": [marker] * 30,
+                    "perturbation": ["uninfected"] * 30,
+                }
+            )
+            adata = ad.AnnData(X=rng.normal(size=(30, 8)).astype(np.float32), obs=obs)
+            store = str(tmp_path / f"{experiment}_{marker}.zarr")
+            _save_adata_zarr(adata, store)
+            paths.append(store)
+
+    result = run_mmd_combined(
+        MMDCombinedConfig(
+            input_paths=paths,
+            output_dir=str(tmp_path / "out"),
+            mmd=MMDSettings(n_permutations=10, min_cells=10),
+        )
+    )
+
+    assert set(result["marker"]) == {"SEC61B", "TOMM20"}
+    assert len(result) == 2
+
+
+def _write_marker_pca_store(path, experiment: str, marker: str, width: int, seed: int) -> str:
+    """Per-marker store whose obsm PCA keeps that marker's own width, as the exporter writes it."""
+    rng = np.random.default_rng(seed)
+    n = 30
+    obs = pd.DataFrame({"experiment": [experiment] * n, "marker": [marker] * n, "perturbation": ["uninfected"] * n})
+    adata = ad.AnnData(X=rng.normal(size=(n, 8)).astype(np.float32), obs=obs)
+    adata.obsm["X_pca"] = rng.normal(loc=seed, size=(n, width)).astype(np.float32)
+    _save_adata_zarr(adata, str(path))
+    return str(path)
+
+
+def test_run_mmd_combined_keeps_each_marker_pca_width(tmp_path):
+    """Stores of one experiment with different marker PCA widths are compared marker by marker."""
+    widths = {"SEC61B": 1, "TOMM20": 3}
+    paths: dict[str, list[str]] = {marker: [] for marker in widths}
+    for exp_index, experiment in enumerate(["exp_a", "exp_b"]):
+        for marker_index, (marker, width) in enumerate(widths.items()):
+            store = tmp_path / f"{experiment}_{marker}.zarr"
+            paths[marker].append(
+                _write_marker_pca_store(store, experiment, marker, width, 10 * exp_index + marker_index)
+            )
+
+    def run(input_paths: list[str]) -> pd.DataFrame:
+        return run_mmd_combined(
+            MMDCombinedConfig(
+                input_paths=input_paths,
+                output_dir=str(tmp_path / "out"),
+                embedding_key="X_pca",
+                mmd=MMDSettings(n_permutations=10, min_cells=10),
+            )
+        ).set_index("marker")
+
+    together = run(paths["SEC61B"] + paths["TOMM20"])
+    tomm20_alone = run(paths["TOMM20"])
+    assert together.loc["TOMM20", "mmd2"] == pytest.approx(tomm20_alone.loc["TOMM20", "mmd2"])
+    assert together.loc["TOMM20", "bandwidth"] == pytest.approx(tomm20_alone.loc["TOMM20", "bandwidth"])
+
+
+def test_run_mmd_combined_refuses_mismatched_widths_for_one_marker(tmp_path):
+    """One marker exported with different PCA widths in two experiments cannot be compared."""
+    paths = [
+        _write_marker_pca_store(tmp_path / "exp_a.zarr", "exp_a", "TOMM20", 2, 0),
+        _write_marker_pca_store(tmp_path / "exp_b.zarr", "exp_b", "TOMM20", 3, 1),
+    ]
+    config = MMDCombinedConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        embedding_key="X_pca",
+        mmd=MMDSettings(n_permutations=10, min_cells=10),
+    )
+    with pytest.raises(ValueError, match="feature width"):
+        run_mmd_combined(config)
+
+
+def test_run_mmd_combined_refuses_joining_stores_of_different_widths(tmp_path):
+    """Two stores for one (experiment, marker) are joined only when their widths agree."""
+    paths = [
+        _write_marker_pca_store(tmp_path / "part1.zarr", "exp_a", "TOMM20", 2, 0),
+        _write_marker_pca_store(tmp_path / "part2.zarr", "exp_a", "TOMM20", 3, 1),
+        _write_marker_pca_store(tmp_path / "exp_b.zarr", "exp_b", "TOMM20", 2, 2),
+    ]
+    config = MMDCombinedConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        embedding_key="X_pca",
+        mmd=MMDSettings(n_permutations=10, min_cells=10),
+    )
+    with pytest.raises(ValueError, match="disagree in feature width"):
+        run_mmd_combined(config)
+
+
+def test_compute_mmd_cli_keeps_every_marker_store_output(tmp_path):
+    """Per-store jobs sharing one output_dir must not overwrite each other.
+
+    The downstream workflow runs ``compute-mmd`` once per per-marker store and
+    points every job at the same block directory. Dataset-centric stores are
+    named ``<marker>.zarr``, so neither the experiment nor the store stem alone
+    identifies a job.
+    """
+    output_dir = tmp_path / "mmd" / "block"
+    stores = [("exp_a", "SEC61B", 0.0), ("exp_a", "TOMM20", 3.0), ("exp_b", "SEC61B", 1.0)]
+    for index, (experiment, marker, shift) in enumerate(stores):
+        rng = np.random.default_rng(index)
+        n = 40
+        obs = pd.DataFrame(
+            {
+                "experiment": [experiment] * n,
+                "marker": [marker] * n,
+                "perturbation": ["uninfected"] * (n // 2) + ["ZIKV"] * (n // 2),
+                "hours_post_perturbation": [0.0] * n,
+            }
+        )
+        x = rng.normal(size=(n, 6))
+        x[n // 2 :] += shift
+        store = tmp_path / experiment / "embeddings" / f"{marker}.zarr"
+        store.parent.mkdir(parents=True, exist_ok=True)
+        _save_adata_zarr(ad.AnnData(X=x.astype(np.float32), obs=obs), str(store))
+        config_path = tmp_path / f"mmd_{index}.yaml"
+        config_path.write_text(
+            yaml.safe_dump(
+                {
+                    "input_path": str(store),
+                    "output_dir": str(output_dir),
+                    "comparisons": [{"cond_a": "uninfected", "cond_b": "ZIKV", "label": "uninf vs ZIKV"}],
+                    "mmd": {"n_permutations": 10, "min_cells": 5},
+                }
+            )
+        )
+        result = CliRunner().invoke(compute_mmd_main, ["-c", str(config_path)])
+        assert result.exit_code == 0, result.output
+
+    csvs = sorted(output_dir.glob("*_mmd_results.csv"))
+    written = pd.concat([pd.read_csv(csv) for csv in csvs], ignore_index=True)
+    assert set(zip(written["experiment"], written["marker"])) == {(e, m) for e, m, _ in stores}
+    assert len(csvs) == len(stores)
+    representation_dirs = [d for d in (output_dir / "representation").iterdir() if d.is_dir()]
+    assert len(representation_dirs) == len(stores)
+
+    result = CliRunner().invoke(plot_mmd_heatmap_cmd, [str(output_dir)])
+    assert result.exit_code == 0, result.output
+    assert f"Loaded {len(stores)} rows from {len(stores)} CSV(s)" in result.output
+
+
 def test_run_mmd_pooled_columns(tmp_path):
     """run_mmd_pooled returns expected columns including activity_zscore and q_value."""
     adata1 = _make_adata(n_cells=200, seed=0)
@@ -459,6 +673,28 @@ def test_run_mmd_pooled_columns(tmp_path):
     assert expected.issubset(df.columns), f"Missing: {expected - set(df.columns)}"
 
 
+@pytest.mark.parametrize("embedding_key", ["X_pca", None])
+def test_run_mmd_pooled_refuses_stores_of_different_widths(tmp_path, embedding_key):
+    """Pooled MMD fits one representation over a shared feature space; mixed widths must not be padded or cut."""
+    paths = []
+    for index, (marker, width) in enumerate([("SEC61B", 2), ("TOMM20", 3)]):
+        adata = _make_adata(n_cells=80, n_features=8 if embedding_key else width + 4, markers=[marker], seed=index)
+        adata.obsm["X_pca"] = np.random.default_rng(index).normal(size=(adata.n_obs, width)).astype(np.float32)
+        path = str(tmp_path / f"exp_{marker}.zarr")
+        _save_adata_zarr(adata, path)
+        paths.append(path)
+    cfg = MMDPooledConfig(
+        input_paths=paths,
+        output_dir=str(tmp_path / "out"),
+        comparisons=_COMP,
+        embedding_key=embedding_key,
+        representation=MMDRepresentationConfig(normalization="none", pca_variance=None),
+        mmd=MMDSettings(n_permutations=10, min_cells=5),
+    )
+    with pytest.raises(ValueError, match="feature width"):
+        run_mmd_pooled(cfg)
+
+
 def test_run_mmd_pooled_condition_aliases(tmp_path):
     """condition_aliases remaps variant condition names to canonical names."""
     rng = np.random.default_rng(99)
@@ -481,3 +717,87 @@ def test_run_mmd_pooled_condition_aliases(tmp_path):
     )
     df = run_mmd_pooled(cfg)
     assert not df["mmd2"].isna().all(), "Expected valid MMD after condition alias remapping"
+
+
+# ---------------------------------------------------------------------------
+# Biological MMD representation tests
+# ---------------------------------------------------------------------------
+
+
+def test_biological_mmd_representation_defaults():
+    cfg = _cfg()
+    assert cfg.representation.normalization == "control_mad"
+    assert cfg.representation.pca_variance == pytest.approx(0.80)
+    # Cross-dataset batch-effect MMD intentionally has no self-normalization.
+    assert not hasattr(MMDCombinedConfig(input_paths=["a", "b"], output_dir="/tmp"), "representation")
+
+
+def test_fit_pca_for_explained_variance_selects_minimum_components():
+    rng = np.random.default_rng(123)
+    latent = rng.normal(size=(500, 2))
+    mixing = rng.normal(size=(2, 12))
+    x = latent @ mixing + 0.01 * rng.normal(size=(500, 12))
+    fit = fit_pca_for_explained_variance(x, 0.80, marker="TOMM20")
+    selected = fit.components.shape[0]
+    assert fit.realized_variance >= 0.80
+    if selected > 1:
+        assert fit.cumulative_explained_variance[selected - 2] < 0.80
+    assert fit.transform(x).shape == (len(x), selected)
+
+
+def test_prepare_mmd_representation_defaults_and_artifacts(tmp_path):
+    adata = _make_adata(n_cells=400, n_features=12)
+    prepared = prepare_mmd_representation(
+        np.asarray(adata.X),
+        adata.obs,
+        MMDRepresentationConfig(),
+        artifact_dir=tmp_path,
+    )
+    assert prepared.label == "control_mad_pca80"
+    assert set(prepared.n_components_by_marker) == {"Phase3D", "TOMM20"}
+    assert prepared.features.shape[0] == adata.n_obs
+    assert prepared.features.shape[1] <= adata.n_vars
+    assert (tmp_path / "control_mad_summary.csv").exists()
+    assert (tmp_path / "marker_pca_summary.csv").exists()
+    assert (tmp_path / "marker_pca_scree.csv").exists()
+    assert (tmp_path / "run_info.json").exists()
+
+
+def test_prepare_mmd_representation_raw_opt_out():
+    adata = _make_adata(n_cells=200, n_features=8)
+    prepared = prepare_mmd_representation(
+        np.asarray(adata.X),
+        adata.obs,
+        MMDRepresentationConfig(normalization="none", pca_variance=None),
+    )
+    assert prepared.label == "none"
+    assert np.array_equal(prepared.features, np.asarray(adata.X))
+    assert set(prepared.n_components_by_marker.values()) == {adata.n_vars}
+
+
+def test_run_mmd_analysis_records_representation():
+    adata = _make_adata(n_cells=300, n_features=10)
+    normalized = run_mmd_analysis(adata, _cfg(mmd=_SETTINGS_FAST))
+    assert set(normalized["representation"]) == {"control_mad_pca80"}
+    assert normalized["n_components"].notna().all()
+
+    raw_cfg = _cfg(
+        mmd=_SETTINGS_FAST,
+        representation=MMDRepresentationConfig(
+            normalization="none",
+            pca_variance=None,
+        ),
+    )
+    raw = run_mmd_analysis(adata, raw_cfg)
+    assert set(raw["representation"]) == {"none"}
+    assert set(raw["n_components"]) == {adata.n_vars}
+
+
+def test_representation_fit_honors_noncondition_qc_filter(tmp_path):
+    adata = _make_adata(n_cells=240, n_features=8)
+    adata.obs["qc"] = "keep"
+    adata.obs.iloc[:20, adata.obs.columns.get_loc("qc")] = "drop"
+    cfg = _cfg(mmd=_SETTINGS_FAST, obs_filter={"qc": "keep"})
+    run_mmd_analysis(adata, cfg, representation_artifact_dir=tmp_path)
+    summary = pd.read_csv(tmp_path / "control_mad_summary.csv")
+    assert int(summary["n_cells"].sum()) == adata.n_obs - 20

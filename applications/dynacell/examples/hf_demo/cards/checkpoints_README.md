@@ -53,7 +53,6 @@ The checkpoint inventory below identifies the artifacts available here.
 [VisCy](https://github.com/Biohub/VisCy) provides the model implementations and analysis workflows.
 The [DynaCell evaluation suite project page](https://biohub.github.io/dynacell/) describes the virtual-staining benchmark.
 The [DynaCell Space](https://huggingface.co/spaces/biohub/dynacell) demonstrates virtual staining.
-This checkpoint repository currently requires authorized Hugging Face access.
 
 ## DynaCell Embed
 
@@ -63,9 +62,9 @@ The organelle-remodeling workflows use DynaCLR-2D-MIP-BagOfChannels, run `jbrwhz
 
 | Artifact | Description |
 | --- | --- |
-| [Checkpoint](dynacell_embed/epoch=105-step=84800.ckpt) | Original Lightning checkpoint; 768-dimensional features and 32-dimensional contrastive projections |
+| [Checkpoint](dynacell_embed/epoch=105-step=84800.ckpt) | Lightning checkpoint with model weights; 768-dimensional features and 32-dimensional contrastive projections |
 | [Encoder configuration](dynacell_embed/encoder_config.json) | Portable encoder constructor arguments |
-| [Training configuration](dynacell_embed/training_config.yaml) | Original training settings with historical HPC paths |
+| [Training configuration](dynacell_embed/training_config.yaml) | Training settings used for this checkpoint |
 | [Manifest](dynacell_embed/manifest.json) | SHA-256 checksums, file sizes, and checkpoint provenance |
 
 Use the shared encoder for each organelle channel.
@@ -114,7 +113,6 @@ checkpoints.csv                    # inventory: train_set, organelle, model, arc
 - `{model}`: `celldiff`, `fnet3d`, `vscyto3d`, `unext2`, `unetvit3d`, `pix2pix3d`.
   UNetViT3D has no A549- or joint-trained nucleus or membrane checkpoint, so the release holds 68 checkpoints.
 - Read exact filenames from `checkpoints.csv` (its `pub_filename` column).
-  Its path columns record internal provenance and are not needed to use the files.
 - The S3 release's `models/README.md` is not mirrored; this card replaces it.
 
 The 12 files at the repository root are byte-identical copies of the A549-trained CELL-Diff, FNet3D and VSCyto3D checkpoints, named for the [DynaCell Space](https://huggingface.co/spaces/biohub/dynacell).
@@ -126,7 +124,7 @@ Their names follow `{model}_{marker}.ckpt`, with markers `caax` (membrane), `h2b
 from huggingface_hub import hf_hub_download
 
 checkpoint = hf_hub_download(
-    "biohub/dynacell-checkpoints", "a549/membrane/vscyto3d/epoch=121-step=26474.ckpt"
+    "biohub/DynaCell", "a549/membrane/vscyto3d/epoch=121-step=26474.ckpt"
 )
 # Load with dynacell.engine.DynacellUNet (FNet3D, VSCyto3D) or
 # dynacell.engine.DynacellFlowMatching (CELL-Diff) using the VisCy prediction configuration.
