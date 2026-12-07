@@ -8,15 +8,15 @@ happened without its output. This skill calls no Biohub tools.
 
 ## Install
 
-Use VisCy runtime commit `b67a38b0c0b9556b83291526935ce06f98ab9ec4` from
-`https://github.com/Biohub/VisCy.git`; the configurations in this skill were
-verified against it. Reuse a checkout at that commit if one exists. Otherwise
+Use VisCy runtime tag `dynacell-skills-v0.1.0` from
+`https://github.com/Biohub/VisCy.git`; all five DynaCell skills use this runtime.
+Reuse a checkout at that tag if one exists. Otherwise
 make a separate one without touching the user's current branch:
 
 ```bash
 git clone https://github.com/Biohub/VisCy.git viscy-dynacell
 cd viscy-dynacell
-git checkout --detach b67a38b0c0b9556b83291526935ce06f98ab9ec4
+git checkout --detach dynacell-skills-v0.1.0
 uv sync --locked --package dynacell --extra eval --extra eval_gpu
 source .venv/bin/activate
 dynacell --help
