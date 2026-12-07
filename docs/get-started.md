@@ -81,7 +81,7 @@ uv run zensical serve
 
 1. The `doc` dependency group lives only on the root project — it pulls in
    `zensical`, `mkdocstrings-python`, and `mike`. No subpackage carries doc deps.
-2. Regenerates the package version table in `docs/packages/index.md`.
+2. Regenerates the package version table in `docs/packages/index.md` and the version badges on each package page.
 
 
 !!! note "Looking for an application?"

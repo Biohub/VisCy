@@ -127,7 +127,7 @@ group.
     ```
 
     1. `--all-packages` matters: mkdocstrings imports the packages to read docstrings.
-    2. Rewrites the package version table in `docs/packages/index.md`.
+    2. Rewrites the package version table in `docs/packages/index.md` and the version badges on each package page.
 
 === ":material-hammer: Static build"
 

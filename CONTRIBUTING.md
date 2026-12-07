@@ -186,7 +186,7 @@ Authoring notes:
 - `::: viscy_data` renders a package's API. A template override
   (`docs/_templates/python/material/module.html.jinja`) hides each package's
   top-level docstring — write overview prose in the Markdown page instead.
-- `docs/_gen_versions.py` rewrites the version table in `docs/packages/index.md`.
+- `docs/_gen_versions.py` rewrites the version table in `docs/packages/index.md` and the version badges on each `docs/packages/<name>.md` page.
 
 CI (`.github/workflows/docs.yml`) deploys via [`mike`](https://github.com/squidfunk/mike):
 `main` updates `dev`. Any release tag, umbrella `vX.Y.Z` or `viscy-<name>-vX.Y.Z`,
