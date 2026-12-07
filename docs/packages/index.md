@@ -6,13 +6,13 @@ package can be released without bumping the others.
 
 [^tags]:
     Versions are derived at build time by `uv-dynamic-versioning` from each
-    package's prefixed git tag — the table below reflects whatever the docs were
-    built against.
+    package's prefixed git tag. The `stable` docs show every package at its
+    latest release; the `dev` docs show `main`.
 
 ## At a glance
 
-The table below is regenerated at build time from the installed distributions
-(`docs/_gen_versions.py`):
+The table below is regenerated at build time by `docs/_gen_versions.py`. On
+`stable` it lists each package's latest release:
 
 <!-- versions:start -->
 

@@ -127,7 +127,7 @@ group.
     ```
 
     1. `--all-packages` matters: mkdocstrings imports the packages to read docstrings.
-    2. Rewrites the package version table in `docs/packages/index.md`.
+    2. Rewrites the package version table in `docs/packages/index.md` and the version badges on each package page.
 
 === ":material-hammer: Static build"
 
@@ -203,8 +203,9 @@ misspelled or unprefixed tag fails the run before anything builds.
 !!! note "Docs deploy automatically"
 
     CI publishes the site with [`mike`](https://github.com/squidfunk/mike): merging
-    to `main` updates the `dev` build; a `vX.Y.Z` umbrella tag publishes a release
-    and moves `stable`.
+    to `main` updates the `dev` build. Any release tag, umbrella `vX.Y.Z` or
+    `viscy-<name>-vX.Y.Z`, rebuilds `stable` with every package at its latest
+    release. An umbrella tag also publishes a frozen `X.Y.Z` entry.
 
 ## Before you open a PR check that:
 

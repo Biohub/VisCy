@@ -29,6 +29,9 @@ site_author = "Biohub"
 # versioning (each version is served from a subdirectory).
 # Read more: https://zensical.org/docs/setup/basics/#site_url
 site_url = "https://biohub.github.io/VisCy/"
+repo_url = "https://github.com/Biohub/VisCy"
+repo_name = "Biohub/VisCy"
+strict = true
 
 # The copyright notice appears in the page footer and can contain an HTML
 # fragment.
@@ -61,7 +64,7 @@ nav = [
 #
 # Read more: https://zensical.org/docs/customization/#additional-css
 #
-#extra_css = ["stylesheets/extra.css"]
+extra_css = ["stylesheets/extra.css"]
 
 # With the `extra_javascript` option you can add your own JavaScript to your
 # project to customize the behavior according to your needs.
@@ -133,6 +136,9 @@ features = [
     # code for the current page.
     # https://zensical.org/docs/setup/repository/#content-actions
     #"content.action.view",
+
+    # With llmstxt enabled, adds a "Copy as Markdown" button on exported pages.
+    "content.action.copy",
 
     # Code annotations allow you to add an icon with a tooltip to your
     # code blocks to provide explanations at crucial points.
@@ -271,6 +277,7 @@ features = [
 # ----------------------------------------------------------------------------
 [project.theme.icon]
 logo = "lucide/microscope"
+repo = "fontawesome/brands/github"
 
 # ----------------------------------------------------------------------------
 # In the "font" subsection you can configure the fonts used. By default, fonts
@@ -344,10 +351,10 @@ combine_header_slug = true
 custom_checkbox = true
 
 # ----------------------------------------------------------------------------
-# Versioning via `mike` (Zensical's fork). The version selector tracks the
-# umbrella `viscy` release line: `main` deploys `dev`, a `vX.Y.Z` tag deploys
-# that version and moves the `stable` alias. Per-package versions are surfaced
-# separately in docs/packages/index.md.
+# Versioning via `mike` (Zensical's fork). `main` deploys `dev`. Any release tag
+# (umbrella `vX.Y.Z` or `viscy-<name>-vX.Y.Z`) rebuilds `stable` with every
+# package at its latest release (`docs/_gen_versions.py --released`); an umbrella
+# tag also keeps a frozen `X.Y.Z` entry.
 #
 # Read more: https://zensical.org/docs/setup/versioning/
 # ----------------------------------------------------------------------------
@@ -370,6 +377,7 @@ alias = true
 # module docstring so `::: pkg` shows members without the package's own
 # top-level docstring — no source edits, member docstrings unaffected.
 custom_templates = "docs/_templates"
+enable_inventory = true
 
 [project.plugins.mkdocstrings.handlers.python]
 paths = [
@@ -380,5 +388,24 @@ paths = [
 ]
 
 [project.plugins.mkdocstrings.handlers.python.options]
+backlinks = "tree"
 docstring_style = "numpy"
 show_source = false
+
+# ----------------------------------------------------------------------------
+# Social preview cards (Open Graph / Slack) and LLM-friendly Markdown exports.
+# ----------------------------------------------------------------------------
+[project.plugins.social]
+
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Overview" = ["index.md", "get-started.md", "contributing.md"]
+"Packages" = [
+  "packages/index.md",
+  "packages/viscy-data.md",
+  "packages/viscy-models.md",
+  "packages/viscy-transforms.md",
+  "packages/viscy-utils.md",
+]

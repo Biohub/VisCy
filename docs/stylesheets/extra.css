@@ -1,0 +1,5 @@
+/* Monorepo releases are tagged per package (`viscy-*-vX.Y.Z`, `cytoland-vX.Y.Z`),
+   so GitHub's single "latest release" badge is misleading in the site header. */
+.md-source__fact--version {
+  display: none;
+}
