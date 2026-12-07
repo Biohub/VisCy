@@ -4,7 +4,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
-from anndata._io.specs.registry import IORegistryError
+import zarr
 
 from viscy_utils.callbacks.embedding_writer import write_embedding_dataset
 from viscy_utils.evaluation.zarr_utils import write_anndata_zarr
@@ -24,16 +24,11 @@ def arrow_adata() -> ad.AnnData:
     return ad.AnnData(X=np.zeros((3, 2), dtype=np.float32), obs=obs)
 
 
-def test_plain_write_zarr_still_rejects_arrow_strings(arrow_adata, tmp_path) -> None:
-    """Why the helper exists; fails once anndata writes Arrow strings natively."""
-    with pytest.raises(IORegistryError, match="ArrowStringArray"):
-        arrow_adata.write_zarr(tmp_path / "plain.zarr")
-
-
 def test_write_anndata_zarr_round_trips_arrow_strings(arrow_adata, tmp_path) -> None:
     """Strings survive the write, and pandas' global option is left as it was."""
     write_anndata_zarr(arrow_adata, tmp_path / "emb.zarr")
 
+    assert zarr.open_group(tmp_path / "emb.zarr", mode="r").metadata.zarr_format == 2
     back = ad.read_zarr(tmp_path / "emb.zarr")
     assert list(back.obs["fov_name"]) == ["A/1/0", "B/2/0", "A/1/0"]
     assert list(back.obs["state"]) == ["alive", "dead", "alive"]

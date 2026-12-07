@@ -46,7 +46,7 @@ packages and extras** — that pulls the dynacell `eval` + `eval_gpu` extras (ce
 `cupy-cuda13x`/`cucim-cu13` GPU stack that matches torch 2.12 cu13):
 
 ```sh
-git clone https://github.com/mehta-lab/VisCy.git && cd VisCy
+git clone https://github.com/Biohub/VisCy.git && cd VisCy
 git checkout dynacell-paths-module     # branch carrying the dynacell eval pipeline
 uv venv -p 3.13                        # 3.11 / 3.12 also fine
 uv sync --all-packages --all-extras    # local install of all workspace packages + extras
@@ -206,7 +206,7 @@ above on an interactive GPU is simplest.
 
 ### If your model is generative (flow-matching / diffusion)
 
-A flow-matching fine-tune (e.g. on an EvolutionaryScale **Katamari** backbone) is **not a
+A flow-matching model is **not a
 single-forward regressor** — it produces a sample by integrating an ODE from noise,
 conditioned on the phase input. Two consequences:
 
@@ -225,7 +225,7 @@ conditioned on the phase input. Two consequences:
    (`applications/dynacell/src/dynacell/engine.py:480`, wrapping `CELLDiff3DVS` in
    `celldiff_wrapper.py`) dispatches `predict_step` to
    `model.generate` / `generate_sliding_window` / `generate_iterative`. Mirror it — your
-   Katamari model just needs to expose a `generate(cond, num_steps)`-style sampler, or you
+   model needs to expose a `generate(cond, num_steps)`-style sampler, or you
    inline your sampling loop in `predict_step`.
 
 2. **Everything downstream is identical.** The benchmark **already scores CellDiff, a

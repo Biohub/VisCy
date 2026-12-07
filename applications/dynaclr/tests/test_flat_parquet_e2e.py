@@ -14,6 +14,8 @@ Tests cover:
 from __future__ import annotations
 
 import pytest
+from iohub.ngff import open_ome_zarr
+from iohub.ngff.models import TransformationMeta
 
 from dynaclr.data.dataset import MultiExperimentTripletDataset
 from dynaclr.data.experiment import ExperimentRegistry
@@ -132,6 +134,59 @@ class TestFlatParquetRegistry:
             assert abs(exp.pixel_size_xy_um - 0.108) < 1e-3
             assert exp.pixel_size_z_um is not None
             assert abs(exp.pixel_size_z_um - 0.3) < 1e-3
+
+    def test_missing_pixel_sizes_fall_back_to_ome_metadata(self, flat_parquet_setup, tmp_path):
+        """Legacy parquets with null pixel sizes use the source FOV's OME scale."""
+        _, _, df = flat_parquet_setup
+        legacy_df = df.copy()
+        legacy_df["pixel_size_xy_um"] = None
+        legacy_df["pixel_size_z_um"] = None
+        legacy_path = tmp_path / "legacy_missing_pixel_sizes.parquet"
+        legacy_df.to_parquet(legacy_path)
+
+        registry, _ = ExperimentRegistry.from_cell_index(legacy_path)
+        for exp in registry.experiments:
+            group = legacy_df[legacy_df["experiment"] == exp.name]
+            first = group.iloc[0]
+            fov_path = f"{first['store_path']}/{first['well']}/{first['fov']}"
+            with open_ome_zarr(fov_path, mode="r") as pos:
+                assert exp.pixel_size_xy_um == pytest.approx(float(pos.scale[-1]))
+                assert exp.pixel_size_z_um == pytest.approx(float(pos.scale[-3]))
+
+    @staticmethod
+    def _legacy_parquet_with_scale(df, tmp_path, unit: str, zyx_scale: tuple[float, float, float]):
+        """Rewrite every source FOV's OME scale and axis unit; drop the parquet pixel sizes."""
+        for store_path in df["store_path"].unique():
+            with open_ome_zarr(store_path, mode="r+") as plate:
+                for _, pos in plate.positions():
+                    for axis in pos.metadata.multiscales[0].axes[-3:]:
+                        axis.unit = unit
+                    pos.set_transform("0", [TransformationMeta(type="scale", scale=[1.0, 1.0, *zyx_scale])])
+        legacy_df = df.copy()
+        legacy_df["pixel_size_xy_um"] = None
+        legacy_df["pixel_size_z_um"] = None
+        legacy_path = tmp_path / f"legacy_{unit}.parquet"
+        legacy_df.to_parquet(legacy_path)
+        return legacy_path
+
+    def test_ome_fallback_converts_units(self, flat_parquet_setup, tmp_path):
+        """A 108 nm / 300 nm store falls back to 0.108 / 0.3 µm, not 108 / 300."""
+        _, _, df = flat_parquet_setup
+        legacy_path = self._legacy_parquet_with_scale(df, tmp_path, "nanometer", (300.0, 108.0, 108.0))
+        registry, _ = ExperimentRegistry.from_cell_index(
+            legacy_path, reference_pixel_size_xy_um=0.108, reference_pixel_size_z_um=0.3
+        )
+        for exp in registry.experiments:
+            assert exp.pixel_size_xy_um == pytest.approx(0.108)
+            assert exp.pixel_size_z_um == pytest.approx(0.3)
+            assert registry.scale_factors[exp.name] == pytest.approx((1.0, 1.0, 1.0))
+
+    def test_ome_fallback_rejects_rectangular_pixels(self, flat_parquet_setup, tmp_path):
+        """One XY pixel size cannot describe 0.2 x 0.1 µm pixels; X must not stand in for Y."""
+        _, _, df = flat_parquet_setup
+        legacy_path = self._legacy_parquet_with_scale(df, tmp_path, "micrometer", (0.3, 0.2, 0.1))
+        with pytest.raises(ValueError, match="Y spacing"):
+            ExperimentRegistry.from_cell_index(legacy_path, reference_pixel_size_xy_um=0.1)
 
     def test_valid_anchors_have_channel_name(self, flat_parquet_setup):
         index, _, _ = flat_parquet_setup
@@ -389,3 +444,63 @@ class TestAnchorPositiveComposition:
         # Meta should contain experiment and perturbation at minimum
         assert "experiment" in meta[0]
         assert "perturbation" in meta[0]
+
+
+# ---------------------------------------------------------------------------
+# Shared acquisition channel carrying different markers by well
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def shared_channel_parquet(tmp_path, _create_experiment, _write_collection_yaml):
+    """One plate whose GFP channel is SEC61B in A/1 and TOMM20 in B/1."""
+    from viscy_data.cell_index import build_timelapse_cell_index
+
+    entry = _create_experiment(
+        tmp_path,
+        "box_plate",
+        channel_names=["Phase3D", "GFP"],
+        wells=[("A", "1"), ("B", "1")],
+        perturbation_wells={"ctrl": ["A/1", "B/1"]},
+        n_tracks=2,
+        n_t=3,
+        channels=[
+            ChannelEntry(name="Phase3D", marker="Phase3D"),
+            ChannelEntry(name="GFP", marker="SEC61B", wells=["A/1"]),
+            ChannelEntry(name="GFP", marker="TOMM20", wells=["B/1"]),
+        ],
+        pixel_size_xy_um=0.108,
+        pixel_size_z_um=0.3,
+    )
+    yaml_path = _write_collection_yaml(tmp_path, [entry])
+    parquet_path = tmp_path / "box_plate.parquet"
+    df = build_timelapse_cell_index(yaml_path, parquet_path, num_workers=1)
+    return parquet_path, df
+
+
+def test_from_cell_index_carries_wells_of_shared_channel(shared_channel_parquet):
+    """Markers sharing one acquisition channel keep their disjoint well assignments."""
+    parquet_path, _ = shared_channel_parquet
+
+    registry, _ = ExperimentRegistry.from_cell_index(parquet_path)
+
+    (exp,) = registry.experiments
+    wells = {(ch.name, ch.marker): ch.wells for ch in exp.channels}
+    assert wells == {
+        ("Phase3D", "Phase3D"): [],
+        ("GFP", "SEC61B"): ["A/1"],
+        ("GFP", "TOMM20"): ["B/1"],
+    }
+
+
+def test_from_cell_index_rejects_overlapping_shared_channel_wells(shared_channel_parquet, tmp_path):
+    """A well whose shared channel rows carry two markers stays ambiguous and raises."""
+    _, df = shared_channel_parquet
+    overlap = df.copy()
+    sec61b_a1 = (overlap["well"] == "A/1") & (overlap["marker"] == "SEC61B")
+    overlap.loc[sec61b_a1 & (overlap["track_id"] == overlap["track_id"].min()), "marker"] = "TOMM20"
+    overlap_path = tmp_path / "overlap.parquet"
+    overlap.to_parquet(overlap_path)
+
+    with pytest.raises(ValueError, match="claimed by both"):
+        ExperimentRegistry.from_cell_index(overlap_path)

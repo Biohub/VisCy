@@ -1,7 +1,10 @@
 """In-focus z-slice detection using midband spatial frequency power."""
 
+from pathlib import Path
+
 import numpy as np
 import torch
+from iohub import open_ome_zarr
 from waveorder.focus import focus_from_transverse_band
 
 from qc.qc_metrics import QCMetric
@@ -102,3 +105,90 @@ class FocusSliceMetric(QCMetric):
             "z_focus_min": int(np.min(arr)),
             "z_focus_max": int(np.max(arr)),
         }
+
+
+def audit_focus_slice(zarr_path: str | Path, channel_name: str) -> dict:
+    """Audit already-written ``focus_slice`` metadata for suspect detections.
+
+    Reads each FOV's ``focus_slice.{channel_name}.per_timepoint`` indices (written
+    by :class:`FocusSliceMetric`) and flags timepoints where detection landed at a
+    stack edge (``z == 0`` or ``z == Z - 1``) — the signature of a failed in-focus
+    search on a 3D stack. The check is **Z-depth-aware** per FOV: for a 2D FOV
+    (``Z == 1``) ``focus_from_transverse_band`` returns the trivial slice ``0`` for
+    every timepoint, so z=0 is expected and nothing is flagged.
+
+    Parameters
+    ----------
+    zarr_path : str or Path
+        OME-Zarr HCS plate whose positions carry ``focus_slice`` zattrs.
+    channel_name : str
+        Channel whose focus indices to audit (must be present in the metadata).
+
+    Returns
+    -------
+    dict
+        Summary with keys:
+
+        ``z_depths`` : list[int]
+            Sorted distinct Z sizes of the audited FOVs.
+        ``is_2d`` : bool
+            ``True`` when every audited FOV has ``Z == 1`` (no flags).
+        ``n_fovs`` : int
+            FOVs carrying focus metadata for ``channel_name``.
+        ``n_timepoints_total`` : int
+            Total (fov, timepoint) focus indices audited.
+        ``n_suspect`` : int
+            Count of edge (``0`` or ``Z-1``) indices in 3D FOVs.
+        ``fovs_affected`` : dict[str, int]
+            ``{fov_name: suspect_timepoint_count}`` for FOVs with any suspect index.
+        ``valid_focus`` : dict
+            ``min``/``max``/``mean``/``median`` over non-edge indices of 3D FOVs
+            (``None`` if no such index exists).
+    """
+    per_fov: dict[str, np.ndarray] = {}
+    z_depth_by_fov: dict[str, int] = {}
+    with open_ome_zarr(zarr_path, mode="r") as plate:
+        for name, pos in plate.positions():
+            focus_meta = pos.zattrs.get("focus_slice", {}).get(channel_name)
+            if focus_meta is None:
+                continue
+            z_depth_by_fov[name] = int(pos["0"].shape[-3])
+            per_tp = focus_meta["per_timepoint"]
+            per_fov[name] = np.array([per_tp[str(t)] for t in range(len(per_tp))], dtype=int)
+
+    if not per_fov:
+        raise KeyError(f"No focus_slice metadata for channel {channel_name!r} in {zarr_path}")
+
+    is_2d = all(z == 1 for z in z_depth_by_fov.values())
+    all_idx = np.concatenate(list(per_fov.values()))
+    # Edge check per FOV against that FOV's own Z depth; 2D FOVs are never flagged.
+    suspect_mask_by_fov = {
+        name: np.zeros_like(idx, dtype=bool)
+        if z_depth_by_fov[name] == 1
+        else (idx == 0) | (idx == z_depth_by_fov[name] - 1)
+        for name, idx in per_fov.items()
+    }
+
+    fovs_affected = {name: int(mask.sum()) for name, mask in suspect_mask_by_fov.items() if mask.any()}
+    n_suspect = sum(fovs_affected.values())
+
+    valid_parts = [idx[~suspect_mask_by_fov[name]] for name, idx in per_fov.items() if z_depth_by_fov[name] > 1]
+    valid = np.concatenate(valid_parts) if valid_parts else np.array([], dtype=int)
+    valid_focus = None
+    if valid.size:
+        valid_focus = {
+            "min": int(valid.min()),
+            "max": int(valid.max()),
+            "mean": float(valid.mean()),
+            "median": float(np.median(valid)),
+        }
+
+    return {
+        "z_depths": sorted(set(z_depth_by_fov.values())),
+        "is_2d": is_2d,
+        "n_fovs": len(per_fov),
+        "n_timepoints_total": int(all_idx.size),
+        "n_suspect": n_suspect,
+        "fovs_affected": fovs_affected,
+        "valid_focus": valid_focus,
+    }

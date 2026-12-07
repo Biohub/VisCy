@@ -53,6 +53,7 @@ dependencies = [
 optional-dependencies.eval = [
   "anndata",
   "dtaidistance",
+  "joblib",
   "natsort",
   "phate",
   "scikit-learn",
@@ -60,6 +61,7 @@ optional-dependencies.eval = [
   "umap-learn",
   "wandb",
 ]
+optional-dependencies.phenotyping = [ "cellpose>=4.2", "cp-measure>=0.4.2" ]
 optional-dependencies.tracking = [
   "gurobipy>=12.0.1,<13",
   "onnxruntime-gpu",
@@ -73,9 +75,9 @@ optional-dependencies.viz = [
   "imageio-ffmpeg",
   "matplotlib",
 ]
-urls.Homepage = "https://github.com/mehta-lab/VisCy"
-urls.Issues = "https://github.com/mehta-lab/VisCy/issues"
-urls.Repository = "https://github.com/mehta-lab/VisCy"
+urls.Homepage = "https://github.com/Biohub/VisCy"
+urls.Issues = "https://github.com/Biohub/VisCy/issues"
+urls.Repository = "https://github.com/Biohub/VisCy"
 scripts.dynaclr = "dynaclr.cli:main"
 
 [dependency-groups]
@@ -88,6 +90,16 @@ test = [
   "statsmodels",
   "tensorboard",
   "tensorstore",
+]
+infectomics-demo = [
+  "boto3>=1.34",
+  "fsspec[http]>=2024",
+  "ipykernel>=7.1",
+  "jupyterlab>=4.5.3",
+  "matplotlib>=3.8",
+  "numpy>=1.26",
+  "pyarrow>=14",
+  "zarr>=3",
 ]
 
 [tool.hatch.version]

@@ -73,8 +73,8 @@ phase_channel_name = "Phase3D"
 """
 For this example we will use the following parameters:
 ### For more information on the VSCyto3D model:
-See ``viscy.unet.networks.unext2``
-([source code](https://github.com/mehta-lab/VisCy/blob/main/viscy/unet/networks/unext2.py))
+See ``viscy_models.unet.unext2``
+([source code](https://github.com/Biohub/VisCy/blob/main/packages/viscy-models/src/viscy_models/unet/unext2.py))
 for configuration details.
 """
 # %%

@@ -7,45 +7,12 @@ import anndata as ad
 import pandas as pd
 import zarr
 from anndata.io import write_elem
-from pandas.arrays import ArrowStringArray
-
-
-def _object_strings(df: pd.DataFrame) -> pd.DataFrame:
-    """Copy of ``df`` with Arrow-backed strings (columns, categories, index) as object.
-
-    TODO: remove once anndata 0.13 supports pandas 3 Arrow-backed strings natively.
-    anndata 0.12.9+ requires pandas <3, so we stay on 0.12.6 + pandas 3, whose zarr
-    writer has no method for ``ArrowStringArray``.
-    """
-    df = df.copy()
-    for col in df.columns:
-        arr = df[col].array
-        if isinstance(arr, ArrowStringArray):
-            df[col] = df[col].astype(object)
-        elif isinstance(arr, pd.Categorical) and isinstance(arr.categories._values, ArrowStringArray):
-            df[col] = df[col].cat.rename_categories(arr.categories.astype(object))
-    if isinstance(df.index._values, ArrowStringArray):
-        df.index = df.index.astype(object)
-    return df
 
 
 def write_anndata_zarr(adata: ad.AnnData, zarr_path: str | Path) -> None:
-    """Write ``adata`` to a zarr store under pandas' default string inference.
-
-    Replaces ``adata.obs`` and ``adata.var`` with copies whose Arrow-backed strings
-    are object arrays (see :func:`_object_strings`), then writes. Use this instead of
-    ``adata.write_zarr`` or setting ``pd.options.future.infer_string`` globally.
-
-    Parameters
-    ----------
-    adata : ad.AnnData
-        AnnData to write; its obs and var frames are replaced in place.
-    zarr_path : str | Path
-        Output zarr store.
-    """
-    adata.obs = _object_strings(adata.obs)
-    adata.var = _object_strings(adata.var)
-    adata.write_zarr(zarr_path)
+    """Write an embedding dataset using the existing Zarr v2 store format."""
+    with ad.settings.override(zarr_write_format=2):
+        adata.write_zarr(zarr_path)
 
 
 def append_to_anndata_zarr(
@@ -74,29 +41,15 @@ def append_to_anndata_zarr(
         replacing any existing entry while preserving other uns keys.
     """
     store = zarr.open(str(zarr_path), mode="a", use_consolidated=False)
-    ad.settings.allow_write_nullable_strings = True
 
     if obs is not None:
-        obs = _object_strings(obs)
-        if "obs" in store:
-            del store["obs"]
         write_elem(store, "obs", obs)
 
-    if obsm is not None:
-        for key, value in obsm.items():
-            obsm_path = f"obsm/{key}"
-            if obsm_path in store:
-                del store[obsm_path]
-            write_elem(store, obsm_path, value)
-
-    if uns is not None:
-        if "uns" not in store:
-            store.create_group("uns")
-        for key, value in uns.items():
-            uns_path = f"uns/{key}"
-            if uns_path in store:
-                del store[uns_path]
-            write_elem(store, uns_path, value)
+    for group_name, values in (("obsm", obsm), ("uns", uns)):
+        if values:
+            group = store.require_group(group_name)
+            for key, value in values.items():
+                write_elem(group, key, value)
 
     zarr.consolidate_metadata(str(zarr_path))
 

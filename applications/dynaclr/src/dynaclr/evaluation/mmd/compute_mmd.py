@@ -17,8 +17,9 @@ from dynaclr.evaluation.mmd.config import (
     MMDSettings,
     _resolve_bin_edges,
 )
+from dynaclr.evaluation.mmd.representation import prepare_mmd_representation
 from viscy_utils.compose import load_composed_config
-from viscy_utils.evaluation.mmd import median_heuristic, mmd_permutation_test
+from viscy_utils.evaluation.mmd import median_heuristic, mmd_permutation_test, subsample
 
 
 def _extract_embeddings(adata: ad.AnnData, embedding_key: str | None) -> np.ndarray:
@@ -45,11 +46,65 @@ def _extract_embeddings(adata: ad.AnnData, embedding_key: str | None) -> np.ndar
     return np.asarray(X)
 
 
-def _subsample(X: np.ndarray, max_n: int | None, rng: np.random.Generator) -> np.ndarray:
-    if max_n is None or len(X) <= max_n:
-        return X
-    idx = rng.choice(len(X), max_n, replace=False)
-    return X[idx]
+def _prefilter_representation_rows(
+    x: np.ndarray,
+    obs: pd.DataFrame,
+    obs_filter: dict[str, str] | None,
+    protected_key: str,
+) -> tuple[np.ndarray, pd.DataFrame]:
+    """Apply QC filters before fitting, while retaining the control axis."""
+    if not obs_filter:
+        return x, obs
+    keep = pd.Series(True, index=obs.index)
+    for column, value in obs_filter.items():
+        if column not in obs.columns:
+            raise KeyError(f"obs_filter column {column!r} not found. Available: {list(obs.columns)}")
+        if column != protected_key:
+            keep &= obs[column] == value
+    return x[keep.to_numpy()], obs.loc[keep].copy()
+
+
+def _load_adatas_by_experiment_marker(input_paths: list[str]) -> dict[tuple[str, str], ad.AnnData]:
+    """Load every store and key its cells by ``(experiment, marker)``.
+
+    Prediction writes one store per experiment and marker, and the exporter keeps
+    each marker's own PCA width in ``obsm``. Stores of different markers are never
+    concatenated: an inner join would truncate the wider marker's vectors to the
+    narrowest width. Several stores holding the same (experiment, marker) are
+    concatenated only when their embeddings agree in width.
+    """
+    grouped: dict[tuple[str, str], list[ad.AnnData]] = {}
+    for input_path in input_paths:
+        adata = ad.read_zarr(input_path)
+        for column in ("experiment", "marker"):
+            if column not in adata.obs.columns:
+                raise KeyError(f"obs column {column!r} not found in {input_path}.")
+        experiments = adata.obs["experiment"].dropna().unique()
+        if len(experiments) != 1:
+            raise ValueError(f"Expected exactly one experiment in {input_path}, found {list(experiments)}.")
+        markers = adata.obs["marker"].unique()
+        for marker in markers:
+            part = adata if len(markers) == 1 else adata[adata.obs["marker"] == marker].copy()
+            grouped.setdefault((str(experiments[0]), str(marker)), []).append(part)
+
+    loaded: dict[tuple[str, str], ad.AnnData] = {}
+    for key, parts in grouped.items():
+        if len(parts) == 1:
+            loaded[key] = parts[0]
+            continue
+        widths = {
+            name: {part.n_vars if name == "X" else part.obsm[name].shape[1] for part in parts}
+            for name in ["X", *set.intersection(*(set(part.obsm) for part in parts))]
+        }
+        mismatched = {name: sorted(w) for name, w in widths.items() if len(w) != 1}
+        if mismatched:
+            raise ValueError(f"Stores for {key} disagree in feature width: {mismatched}.")
+        loaded[key] = ad.concat(parts, join="inner", merge="same", index_unique="-")
+    return loaded
+
+
+def _experiment_marker_pairs(input_paths: list[str]) -> set[tuple[str, str]]:
+    return set(_load_adatas_by_experiment_marker(input_paths))
 
 
 def _run_one_comparison(
@@ -89,12 +144,12 @@ def _run_one_comparison(
     All metric floats are NaN if fewer than min_cells cells in either group.
     """
     rng = np.random.default_rng(settings.seed)
-    emb_a = _subsample(emb_a, settings.max_cells, rng)
-    emb_b = _subsample(emb_b, settings.max_cells, rng)
+    emb_a = subsample(emb_a, settings.max_cells, rng)
+    emb_b = subsample(emb_b, settings.max_cells, rng)
     if settings.balance_samples:
         min_n = min(len(emb_a), len(emb_b))
-        emb_a = _subsample(emb_a, min_n, rng)
-        emb_b = _subsample(emb_b, min_n, rng)
+        emb_a = subsample(emb_a, min_n, rng)
+        emb_b = subsample(emb_b, min_n, rng)
     n_a_used = len(emb_a)
     n_b_used = len(emb_b)
     if n_a_used < settings.min_cells or n_b_used < settings.min_cells:
@@ -145,7 +200,11 @@ def _run_map_comparison(
     return result["mean_average_precision"], result["p_value"]
 
 
-def run_mmd_analysis(adata: ad.AnnData, config: MMDEvalConfig) -> pd.DataFrame:
+def run_mmd_analysis(
+    adata: ad.AnnData,
+    config: MMDEvalConfig,
+    representation_artifact_dir: Path | None = None,
+) -> pd.DataFrame:
     """Run per-experiment MMD analysis for explicit comparison pairs across all markers.
 
     Each comparison is an explicit ``(cond_a, cond_b)`` pair with a label.
@@ -167,20 +226,33 @@ def run_mmd_analysis(adata: ad.AnnData, config: MMDEvalConfig) -> pd.DataFrame:
         effect_size, activity_zscore, embedding_key, and optionally map_value,
         map_p_value.
     """
+    obs = adata.obs.copy()
+    source_emb, obs = _prefilter_representation_rows(
+        _extract_embeddings(adata, config.embedding_key),
+        obs,
+        config.obs_filter,
+        config.representation.control_key,
+    )
+    prepared = prepare_mmd_representation(
+        source_emb,
+        obs,
+        config.representation,
+        artifact_dir=representation_artifact_dir,
+    )
+    all_emb = prepared.features
     if config.obs_filter:
-        mask = pd.Series([True] * len(adata), index=adata.obs.index)
+        mask = pd.Series([True] * len(obs), index=obs.index)
         for col, val in config.obs_filter.items():
-            if col not in adata.obs.columns:
-                raise KeyError(f"obs_filter column '{col}' not found. Available: {list(adata.obs.columns)}")
-            mask &= adata.obs[col] == val
-        adata = adata[mask].copy()
+            if col not in obs.columns:
+                raise KeyError(f"obs_filter column '{col}' not found. Available: {list(obs.columns)}")
+            mask &= obs[col] == val
+        all_emb = all_emb[mask.to_numpy()]
+        obs = obs.loc[mask].copy()
 
-    obs = adata.obs
     if config.group_by not in obs.columns:
         raise KeyError(f"obs column '{config.group_by}' not found. Available: {list(obs.columns)}")
 
     emb_key_label = config.embedding_key if config.embedding_key is not None else "X"
-    all_emb = _extract_embeddings(adata, config.embedding_key)
     experiments = obs["experiment"].unique() if "experiment" in obs.columns else ["unknown"]
 
     records: list[dict] = []
@@ -282,7 +354,11 @@ def run_mmd_analysis(adata: ad.AnnData, config: MMDEvalConfig) -> pd.DataFrame:
                                 emb_key_label,
                             )
                         )
-    return pd.DataFrame(records)
+    result = pd.DataFrame(records)
+    if not result.empty:
+        result["representation"] = prepared.label
+        result["n_components"] = result["marker"].map(prepared.n_components_by_marker)
+    return result
 
 
 def _compute_shared_bandwidth(
@@ -399,9 +475,12 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
     """Run pairwise cross-experiment MMD, faceted by marker and condition+time bin.
 
     For each marker, finds all experiments that share it, then for each pair
-    of those experiments runs MMD per (condition, time_bin) after centering
-    within that pair only. This measures batch effects between experiments
-    at matched biological states.
+    of those experiments runs MMD per (condition, time_bin). When
+    ``config.center_per_experiment`` is True (default) each experiment is
+    mean-centered first, measuring *residual* batch effects independent of a
+    global offset; set it False to keep the raw mean shift between experiments
+    (needed to validate a batch correction that removes that offset). This
+    measures batch effects between experiments at matched biological states.
 
     Parameters
     ----------
@@ -417,11 +496,11 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
     """
     from itertools import combinations
 
-    adatas = {ad.read_zarr(p).obs["experiment"].iloc[0]: ad.read_zarr(p) for p in config.input_paths}
+    adatas = _load_adatas_by_experiment_marker(config.input_paths)
 
     if config.obs_filter:
         filtered = {}
-        for exp_name, adata in adatas.items():
+        for (exp_name, marker), adata in adatas.items():
             mask = pd.Series([True] * len(adata), index=adata.obs.index)
             for col, val in config.obs_filter.items():
                 if col not in adata.obs.columns:
@@ -429,13 +508,13 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
                         f"obs_filter column '{col}' not found in {exp_name}. Available: {list(adata.obs.columns)}"
                     )
                 mask &= adata.obs[col] == val
-            filtered[exp_name] = adata[mask].copy()
+            if mask.any():
+                filtered[(exp_name, marker)] = adata[mask].copy()
         adatas = filtered
 
     marker_to_exps: dict[str, list[str]] = {}
-    for exp_name, adata in adatas.items():
-        for marker in adata.obs["marker"].unique():
-            marker_to_exps.setdefault(marker, []).append(exp_name)
+    for exp_name, marker in adatas:
+        marker_to_exps.setdefault(marker, []).append(exp_name)
 
     emb_key_label = config.embedding_key if config.embedding_key is not None else "X"
     records: list[dict] = []
@@ -444,15 +523,21 @@ def run_mmd_combined(config: MMDCombinedConfig) -> pd.DataFrame:
         if len(exp_names) < 2:
             continue
         for exp_a, exp_b in combinations(exp_names, 2):
-            adata_a = adatas[exp_a][adatas[exp_a].obs["marker"] == marker]
-            adata_b = adatas[exp_b][adatas[exp_b].obs["marker"] == marker]
+            adata_a = adatas[(exp_a, marker)]
+            adata_b = adatas[(exp_b, marker)]
             emb_a_full = _extract_embeddings(adata_a, config.embedding_key).astype(np.float32)
             emb_b_full = _extract_embeddings(adata_b, config.embedding_key).astype(np.float32)
+            if emb_a_full.shape[1] != emb_b_full.shape[1]:
+                raise ValueError(
+                    f"Marker {marker!r} has feature width {emb_a_full.shape[1]} in {exp_a} but "
+                    f"{emb_b_full.shape[1]} in {exp_b}; embeddings of different widths cannot be compared."
+                )
             obs_a = adata_a.obs
             obs_b = adata_b.obs
 
-            emb_a_full = emb_a_full - emb_a_full.mean(axis=0)
-            emb_b_full = emb_b_full - emb_b_full.mean(axis=0)
+            if config.center_per_experiment:
+                emb_a_full = emb_a_full - emb_a_full.mean(axis=0)
+                emb_b_full = emb_b_full - emb_b_full.mean(axis=0)
 
             conditions = sorted(set(obs_a[config.group_by].unique()) & set(obs_b[config.group_by].unique()))
             for condition in conditions:
@@ -556,7 +641,34 @@ def _combined_record(
     }
 
 
-def run_mmd_pooled(config: MMDPooledConfig) -> pd.DataFrame:
+def _require_shared_feature_space(adatas: list[ad.AnnData], input_paths: list[str], embedding_key: str | None) -> None:
+    """Refuse to pool stores whose embeddings do not share one feature space.
+
+    Pooled mode concatenates every store with an outer join and fits one
+    representation over the result. Stores of different widths would be padded
+    with NaN (``obsm``) or joined on the union of ``var_names`` (``.X``), so the
+    pooled matrix would mix coordinates that mean different things.
+    """
+    if embedding_key is None:
+        reference = adatas[0].var_names
+        widths = {path: adata.n_vars for path, adata in zip(input_paths, adatas)}
+        same_features = all(adata.var_names.equals(reference) for adata in adatas)
+    else:
+        widths = {path: adata.obsm[embedding_key].shape[1] for path, adata in zip(input_paths, adatas)}
+        same_features = len(set(widths.values())) == 1
+    if not same_features:
+        label = embedding_key if embedding_key is not None else "X"
+        raise ValueError(
+            f"Pooled MMD needs one shared feature space, but the stores disagree in {label} feature width "
+            f"or features: {widths}. Pool stores of one embedding (for example encoder X or X_control_mad) "
+            "and let the representation step fit the per-marker PCA."
+        )
+
+
+def run_mmd_pooled(
+    config: MMDPooledConfig,
+    representation_artifact_dir: Path | None = None,
+) -> pd.DataFrame:
     """Run pooled multi-experiment MMD/mAP analysis.
 
     Concatenates cells from all input experiments into a single pool, then
@@ -580,16 +692,9 @@ def run_mmd_pooled(config: MMDPooledConfig) -> pd.DataFrame:
     from statsmodels.stats.multitest import multipletests
 
     adatas = [ad.read_zarr(p) for p in config.input_paths]
+    _require_shared_feature_space(adatas, config.input_paths, config.embedding_key)
     combined = ad.concat(adatas, join="outer", label="source_experiment")
     combined.obs_names_make_unique()
-
-    if config.obs_filter:
-        mask = pd.Series([True] * len(combined), index=combined.obs.index)
-        for col, val in config.obs_filter.items():
-            if col not in combined.obs.columns:
-                raise KeyError(f"obs_filter column '{col}' not found. Available: {list(combined.obs.columns)}")
-            mask &= combined.obs[col] == val
-        combined = combined[mask].copy()
 
     if config.condition_aliases:
         alias_map: dict[str, str] = {}
@@ -598,12 +703,32 @@ def run_mmd_pooled(config: MMDPooledConfig) -> pd.DataFrame:
                 alias_map[v] = canonical
         combined.obs[config.group_by] = combined.obs[config.group_by].map(lambda x: alias_map.get(x, x))
 
-    obs = combined.obs
+    obs = combined.obs.copy()
     if config.group_by not in obs.columns:
         raise KeyError(f"obs column '{config.group_by}' not found. Available: {list(obs.columns)}")
 
     emb_key_label = config.embedding_key if config.embedding_key is not None else "X"
-    all_emb = _extract_embeddings(combined, config.embedding_key)
+    source_emb, obs = _prefilter_representation_rows(
+        _extract_embeddings(combined, config.embedding_key),
+        obs,
+        config.obs_filter,
+        config.representation.control_key,
+    )
+    prepared = prepare_mmd_representation(
+        source_emb,
+        obs,
+        config.representation,
+        artifact_dir=representation_artifact_dir,
+    )
+    all_emb = prepared.features
+    if config.obs_filter:
+        mask = pd.Series([True] * len(obs), index=obs.index)
+        for col, val in config.obs_filter.items():
+            if col not in obs.columns:
+                raise KeyError(f"obs_filter column '{col}' not found. Available: {list(obs.columns)}")
+            mask &= obs[col] == val
+        all_emb = all_emb[mask.to_numpy()]
+        obs = obs.loc[mask].copy()
 
     records: list[dict] = []
     for marker in sorted(obs["marker"].unique()):
@@ -695,6 +820,9 @@ def run_mmd_pooled(config: MMDPooledConfig) -> pd.DataFrame:
                     )
 
     df = pd.DataFrame(records)
+    if not df.empty:
+        df["representation"] = prepared.label
+        df["n_components"] = df["marker"].map(prepared.n_components_by_marker)
     if not df.empty:
         valid_p = df["p_value"].dropna()
         if len(valid_p) > 0:
@@ -812,7 +940,10 @@ def main(config: Path, combined: bool, pooled: bool) -> None:
         _print_summary(df, mode="combined")
     elif pooled:
         cfg = MMDPooledConfig(**raw)
-        df = run_mmd_pooled(cfg)
+        df = run_mmd_pooled(
+            cfg,
+            representation_artifact_dir=output_dir / "representation",
+        )
         out_csv = output_dir / "pooled_mmd_results.csv"
         df.to_csv(out_csv, index=False)
         click.echo(f"Saved: {out_csv}")
@@ -822,14 +953,31 @@ def main(config: Path, combined: bool, pooled: bool) -> None:
     else:
         cfg = MMDEvalConfig(**raw)
         adata = ad.read_zarr(cfg.input_path)
-        df = run_mmd_analysis(adata, cfg)
-        experiment = df["experiment"].iloc[0] if len(df) else "unknown"
-        out_csv = output_dir / f"{experiment}_mmd_results.csv"
+        output_stem = _per_store_output_stem(adata.obs)
+        df = run_mmd_analysis(
+            adata,
+            cfg,
+            representation_artifact_dir=output_dir / "representation" / output_stem,
+        )
+        out_csv = output_dir / f"{output_stem}_mmd_results.csv"
         df.to_csv(out_csv, index=False)
         click.echo(f"Saved: {out_csv}")
         if cfg.save_plots and len(df):
-            _save_plots(df, output_dir, experiment, cfg.temporal_bin_size or cfg.temporal_bins)
+            _save_plots(df, output_dir, output_stem, cfg.temporal_bin_size or cfg.temporal_bins)
         _print_summary(df, mode="per_experiment")
+
+
+def _per_store_output_stem(obs: pd.DataFrame) -> str:
+    """Name one store's outputs by every experiment and marker it holds.
+
+    The downstream workflow runs one ``compute-mmd`` job per (experiment, marker)
+    store against a shared output directory, and dataset-centric stores are named
+    ``<marker>.zarr``. Neither the experiment nor the store stem alone is unique,
+    so both go into the name.
+    """
+    experiments = sorted(obs["experiment"].astype(str).unique()) if "experiment" in obs.columns else ["unknown"]
+    markers = sorted(obs["marker"].astype(str).unique())
+    return "_".join([*experiments, *markers]).replace(" ", "_").replace("/", "-")
 
 
 def _save_plots(df: pd.DataFrame, output_dir: Path, label: str, temporal_config) -> None:
